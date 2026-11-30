@@ -1,6 +1,6 @@
 ---
 kind: feature
-status: draft
+status: approved
 timestamp: 2026-11-30T16:14:02Z
 ---
 
@@ -18,5 +18,6 @@ timestamp: 2026-11-30T16:14:02Z
   into the spec at the request of the human: the key `readings_file` of the config turns the file off. It adds R13 to
   R16, a unit test and an end-to-end test of the key and a sentence of the README, the decisions D16 and D17, and
   changes D6 and open question 2; the requirements that followed are renumbered R17 to R21. The status is `draft`
+- 2026-11-30T16:31:02Z [human] approved the spec. The status is `approved`
 
 ## Amendments
