@@ -1,6 +1,6 @@
 ---
 kind: feature
-status: in-progress
+status: implemented
 timestamp: 2026-11-30T16:14:02Z
 ---
 
@@ -91,5 +91,8 @@ timestamp: 2026-11-30T16:14:02Z
   the verification of `plan.md` is ticked for that check. The human decided not to check the behaviour on Windows, the
   path, the replacement and a reader holding the file open, so that part of the item is removed and those checks of D15
   are not done. The status is `in-progress`
+- 2026-11-30T17:29:03Z [Claude Code, anthropic/claude-opus-5-5] set the unit to `implemented` at the request of the
+  human, who confirmed that the readings file works with the panel. The last review returned no findings, finding C1 of
+  the first review was classified as not blocking, and every task of `plan.md` is ticked. The status is `implemented`
 
 ## Amendments
