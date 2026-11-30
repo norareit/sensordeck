@@ -61,5 +61,12 @@ timestamp: 2026-11-30T16:14:02Z
   `TestRunWithTheReadingsFileOffWritesNone` saw no value report, since that tree refuses the key `readings_file`. An
   exception to the order of writing tests first, for these tests, is not recorded here: it is a decision for the human
   or the orchestrating session. The status is `in-progress`
+- 2026-11-30T16:51:45Z [OpenCode, openai/gpt-6.1-sol] as the reviewer, performed a delta review of
+  `0035-readings-file` at `5a9efcf670353273e65174f486dae90a63a8f2ca`, compared against the previous review's commit
+  `355e50ee184c6523af359ad256524d6b2f90ee63`. Returned C1 with its blocking classification corrected; no new findings.
+  The complete review is in `.reviews/0035-readings-file/review-20261130T165145Z.md`. Independently ran the uncached
+  full test suite, both platform vet commands, gofmt, the Windows build, the change check and the delta whitespace
+  check; all passed. The historical temporary old-tree test run and the service and Windows checks of D15 were not
+  independently verified. The status remains `in-progress`
 
 ## Amendments
