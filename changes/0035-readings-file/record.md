@@ -76,5 +76,12 @@ timestamp: 2026-11-30T16:14:02Z
   meets neither case of a blocking finding and an exception is no longer a condition of `implemented`. The order of the
   end-to-end tests stays as recorded above, with the run that saw them fail. Nothing in the code, the tests, the spec or
   the plan changed. The item of the checks of D15 in `plan.md` stays unticked for the human. The status is `in-progress`
+- 2026-11-30T16:53:53Z [OpenCode, openai/gpt-6.1-sol] as the reviewer, performed a delta review of
+  `0035-readings-file` at `4071ccbca4e194cb445838afcc6141d6f5b8ee43`, compared against the previous review's commit
+  `5a9efcf670353273e65174f486dae90a63a8f2ca`. Returned no findings on any of the three axes; the complete review is
+  in `.reviews/0035-readings-file/review-20261130T165353Z.md`. Independently ran the uncached full test suite, both
+  platform vet commands, gofmt, the Windows build, the change check and the delta whitespace check; all passed. The
+  historical temporary old-tree test run and the service and Windows checks of D15 were not independently verified.
+  The status remains `in-progress`
 
 ## Amendments
