@@ -50,5 +50,16 @@ timestamp: 2026-11-30T16:14:02Z
   `.reviews/0035-readings-file/review-20261130T164749Z.md`. Independently ran the five suite commands, an uncached
   `go test -count=1 ./...`, `npm run check-changes` and the diff whitespace check; all passed. The service on the
   human's machine and actual Windows behavior of D15 could not be verified. The status remains `in-progress`
+- 2026-11-30T16:50:14Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, took finding C1 of the review of
+  `355e50e` (`.reviews/0035-readings-file/review-20261130T164749Z.md`), that the end-to-end tests of task 6 were written
+  after the code they cover. The finding was accepted by the definition of the orchestrator, which accepts from round 2
+  the findings the implementer agrees with, and not by a decision of the human. The order in which they were written
+  cannot be changed afterwards, so what was done is to see them fail: `e2e/main_test.go` and `e2e/readings_test.go` of
+  `ff75175`, run with `go test -count=1` on the tree of `35ef2af`, before any code of the unit, failed all three.
+  `TestRunWritesTheReadingsFile` found no readings file within 3 seconds,
+  `TestRunWithoutTheRuntimeDirectoryWritesNoReadingsFile` found no line of R3 on standard error, and
+  `TestRunWithTheReadingsFileOffWritesNone` saw no value report, since that tree refuses the key `readings_file`. An
+  exception to the order of writing tests first, for these tests, is not recorded here: it is a decision for the human
+  or the orchestrating session. The status is `in-progress`
 
 ## Amendments
