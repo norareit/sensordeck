@@ -10,7 +10,7 @@ import (
 // useHarness gives a harness whose config directory is a temporary one, and the path of its config file.
 func useHarness(test *testing.T) (*harness, string) {
 	test.Helper()
-	harness := newHarness()
+	harness := newHarness(test)
 	harness.configDir = test.TempDir()
 	harness.sourcesErr = os.ErrInvalid // theme use reads no sensor
 	return harness, filepath.Join(harness.configDir, "sensordeck", "config.yaml")
@@ -42,7 +42,7 @@ func TestThemeUseCreatesTheConfigFileAndItsDirectories(test *testing.T) {
 }
 
 func TestThemeUseTakesTheFileOfTheFlagAndFailsWithoutAConfigDirectory(test *testing.T) {
-	harness := newHarness()
+	harness := newHarness(test)
 	path := filepath.Join(test.TempDir(), "a", "b.yaml")
 	if status := harness.run("theme", "use", "--config", path, "minimal-dark"); status != 0 {
 		test.Fatalf("status %d, stderr %q", status, harness.stderr.String())
@@ -50,7 +50,7 @@ func TestThemeUseTakesTheFileOfTheFlagAndFailsWithoutAConfigDirectory(test *test
 	if got := readText(test, path); got != "theme: minimal-dark\n" {
 		test.Errorf("the file holds %q", got)
 	}
-	broken := newHarness()
+	broken := newHarness(test)
 	broken.configDirErr = os.ErrNotExist
 	broken.expectFailure(test, "cannot find the config directory, name the file with --config: file does not exist", "theme", "use", "minimal-dark")
 }
@@ -136,7 +136,7 @@ func TestThemeUseWritesAFolderAsItsAbsoluteCleanedPathThatLoadConfigReadsBack(te
 		if status := harness.run("theme", "use", argument); status != 0 {
 			test.Fatalf("%s: status %d, stderr %q", argument, status, harness.stderr.String())
 		}
-		loaded, err := newSession().loadConfig(path, []byte(readText(test, path)))
+		loaded, err := newSession(test).loadConfig(path, []byte(readText(test, path)))
 		if err != nil || string(loaded.theme.file) != string(want.File) {
 			test.Errorf("%s: the file holds %q, %v", argument, readText(test, path), err)
 		}
@@ -166,7 +166,7 @@ func TestThemeUseQuotesAFolderPathThatNeedsIt(test *testing.T) {
 	if status := harness.run("theme", "use", folder); status != 0 {
 		test.Fatalf("status %d, stderr %q", status, harness.stderr.String())
 	}
-	loaded, err := newSession().loadConfig(path, []byte(readText(test, path)))
+	loaded, err := newSession(test).loadConfig(path, []byte(readText(test, path)))
 	if err != nil || loaded.theme.value != folder {
 		test.Errorf("the file holds %q, %v", readText(test, path), err)
 	}

@@ -18,7 +18,7 @@ var timeoutError = &os.PathError{Op: "write", Path: "/dev/hidraw3", Err: syscall
 // hungHarness is a harness whose writes time out, with a restarter that tells a timeout as the Linux one does.
 func hungHarness(test *testing.T, outcomes ...restartResult) (*harness, *fakeRestarter) {
 	test.Helper()
-	harness := runWith(twoMetrics(), 1<<30)
+	harness := runWith(test, twoMetrics(), 1<<30)
 	harness.transport.failErr = timeoutError
 	harness.transport.writeErr = timeoutError
 	restarter := newFakeRestarter(harness, outcomes...)

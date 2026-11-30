@@ -41,7 +41,7 @@ func (source *fakeSource) Read(stop context.Context, wanted func(name string) bo
 }
 
 func TestSensorsWritesTheReadingsWithUnitAndOneDecimal(test *testing.T) {
-	harness := newHarness()
+	harness := newHarness(test)
 	harness.sources = []sensors.Source{
 		&fakeSource{names: []string{"cpu.temp", "cpu.ccd2.temp"}, values: map[string]float64{"cpu.temp": 51.375, "cpu.ccd2.temp": 38.125}},
 		&fakeSource{names: []string{"cpu.clock", "ram.used"}, values: map[string]float64{"cpu.clock": 40, "ram.used": 21.84}},
@@ -59,7 +59,7 @@ func TestSensorsWritesTheReadingsWithUnitAndOneDecimal(test *testing.T) {
 }
 
 func TestSensorsWithNoReadingSaysSoOnStandardError(test *testing.T) {
-	harness := newHarness()
+	harness := newHarness(test)
 	harness.sources = []sensors.Source{&fakeSource{}}
 	if status := harness.run("sensors"); status != 0 {
 		test.Fatalf("status %d", status)
@@ -70,7 +70,7 @@ func TestSensorsWithNoReadingSaysSoOnStandardError(test *testing.T) {
 }
 
 func TestSensorsWithNoReadingAndAProblemWritesTheProblemFirst(test *testing.T) {
-	harness := newHarness()
+	harness := newHarness(test)
 	harness.sources = []sensors.Source{&fakeSource{}}
 	harness.controllerProblem = errors.New("no collection of interface 0 matches: p")
 	if status := harness.run("sensors"); status != 0 {
@@ -83,7 +83,7 @@ func TestSensorsWithNoReadingAndAProblemWritesTheProblemFirst(test *testing.T) {
 }
 
 func TestSensorsWithAReadingWritesNoProblem(test *testing.T) {
-	harness := newHarness()
+	harness := newHarness(test)
 	harness.sources = []sensors.Source{&fakeSource{names: []string{"cpu.temp"}, values: map[string]float64{"cpu.temp": 1}}}
 	harness.controllerProblem = errors.New("a problem")
 	if status := harness.run("sensors"); status != 0 {
@@ -95,17 +95,17 @@ func TestSensorsWithAReadingWritesNoProblem(test *testing.T) {
 }
 
 func TestSensorsTakesNoArguments(test *testing.T) {
-	newHarness().expectFailure(test, `unknown command "x" for "sensordeck sensors"`, "sensors", "x")
+	newHarness(test).expectFailure(test, `unknown command "x" for "sensordeck sensors"`, "sensors", "x")
 }
 
 func TestSensorsFailsWhenTheSourcesAreNotSupported(test *testing.T) {
-	harness := newHarness()
+	harness := newHarness(test)
 	harness.sourcesErr = errors.New("windows is not supported yet")
 	harness.expectFailure(test, "windows is not supported yet", "sensors")
 }
 
 func TestSensorsNeverOpensATransport(test *testing.T) {
-	harness := newHarness()
+	harness := newHarness(test)
 	harness.sources = []sensors.Source{&fakeSource{}}
 	harness.run("--device", "x", "sensors")
 	if len(harness.opened) != 0 {
@@ -114,7 +114,7 @@ func TestSensorsNeverOpensATransport(test *testing.T) {
 }
 
 func TestSensorsInterruptedWhileReadingWritesNothingAndFails(test *testing.T) {
-	harness := newHarness()
+	harness := newHarness(test)
 	source := &fakeSource{names: []string{"cpu.temp"}, values: map[string]float64{"cpu.temp": 50}}
 	source.onRead = harness.cancelStop
 	harness.sources = []sensors.Source{source}
@@ -125,7 +125,7 @@ func TestSensorsInterruptedWhileReadingWritesNothingAndFails(test *testing.T) {
 }
 
 func TestSensorsGivesTheSourcesAStopThatIsNotDone(test *testing.T) {
-	harness := newHarness()
+	harness := newHarness(test)
 	source := &fakeSource{names: []string{"cpu.temp"}, values: map[string]float64{"cpu.temp": 50}}
 	harness.sources = []sensors.Source{source}
 	if status := harness.run("sensors"); status != 0 {
@@ -137,7 +137,7 @@ func TestSensorsGivesTheSourcesAStopThatIsNotDone(test *testing.T) {
 }
 
 func TestSensorsReadsTheControllerOnceAfterTheOthers(test *testing.T) {
-	harness := newHarness()
+	harness := newHarness(test)
 	harness.sources = []sensors.Source{&fakeSource{names: []string{"cpu.temp"}, values: map[string]float64{"cpu.temp": 51}}}
 	controller := &fakeSource{names: []string{"commander.1.temp"}, values: map[string]float64{"commander.1.temp": 37.3}}
 	harness.controller = controller
@@ -154,7 +154,7 @@ func TestSensorsReadsTheControllerOnceAfterTheOthers(test *testing.T) {
 }
 
 func TestSensorsWritesReadingsGivenOutOfOrderInTheOrderOfTheTable(test *testing.T) {
-	harness := newHarness()
+	harness := newHarness(test)
 	harness.sources = []sensors.Source{
 		&fakeSource{names: []string{"nvme.2.temp", "net.up", "cpu.temp", "nvme.1.temp"},
 			values: map[string]float64{"nvme.2.temp": 2, "net.up": 3, "cpu.temp": 4, "nvme.1.temp": 5}},

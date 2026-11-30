@@ -125,11 +125,11 @@ The design decisions the spec leaves to the plan:
 
 ### 1. The harness takes the test
 
-- [ ] Change `newHarness()` in `internal/cli/commands_test.go` to `newHarness(test testing.TB)`, and pass the test at
+- [x] Change `newHarness()` in `internal/cli/commands_test.go` to `newHarness(test testing.TB)`, and pass the test at
   each call in `internal/cli`. A helper that calls it with no test in scope, as `runWith(source, stopAfterWaits)` in
   `run_test.go`, takes the test as its first parameter and its callers pass theirs. Nothing else changes, and the
   suite passes as before (R20)
-- [ ] Run the five commands of the suite. Commit: `feature-0035 Give the harness of the command line its test`
+- [x] Run the five commands of the suite. Commit: `feature-0035 Give the harness of the command line its test`
 
 ### 2. The key `readings_file` (R13, R16)
 
@@ -285,7 +285,7 @@ The design decisions the spec leaves to the plan:
 ## Commit Points
 
 - [x] `feature-0035 Write the plan`
-- [ ] `feature-0035 Give the harness of the command line its test`
+- [x] `feature-0035 Give the harness of the command line its test`
 - [ ] `feature-0035 Read the key readings_file and build and write the readings document`
 - [ ] `feature-0035 Write the readings file in each round of run that reads the sensors`
 - [ ] `feature-0035 Test the readings file end to end`

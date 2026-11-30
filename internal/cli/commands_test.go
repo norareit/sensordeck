@@ -75,7 +75,7 @@ type fakeStopEvent struct {
 func (event *fakeStopEvent) signalled() <-chan struct{} { return event.channel }
 func (event *fakeStopEvent) close()                     { event.closed++ }
 
-func newHarness() *harness {
+func newHarness(test testing.TB) *harness {
 	stopped, cancelStop := context.WithCancel(context.Background())
 	clock := &fakeClock{current: time.Date(2026, 11, 14, 15, 4, 5, 0, time.UTC), armed: make(chan struct{}, 1), release: stopped.Done()}
 	return &harness{
@@ -210,7 +210,7 @@ func (harness *harness) expectFailure(test *testing.T, want string, args ...stri
 
 func TestHelpNamesTheCommandsAndTheOptions(test *testing.T) {
 	for _, args := range [][]string{{}, {"--help"}} {
-		harness := newHarness()
+		harness := newHarness(test)
 		if status := harness.run(args...); status != 0 {
 			test.Errorf("%v: status %d", args, status)
 		}
@@ -227,11 +227,11 @@ func TestHelpNamesTheCommandsAndTheOptions(test *testing.T) {
 			test.Errorf("%v: stderr %q", args, harness.stderr.String())
 		}
 	}
-	harness := newHarness()
+	harness := newHarness(test)
 	if status := harness.run("values", "--help"); status != 0 || !strings.Contains(harness.stdout.String(), "values") {
 		test.Errorf("values --help: status %d, %q", status, harness.stdout.String())
 	}
-	harness = newHarness()
+	harness = newHarness(test)
 	if status := harness.run("run", "--help"); status != 0 || !strings.Contains(harness.stdout.String(), "--config") {
 		test.Errorf("run --help: status %d, %q", status, harness.stdout.String())
 	}
@@ -239,7 +239,7 @@ func TestHelpNamesTheCommandsAndTheOptions(test *testing.T) {
 
 func TestUnknownCommandAndOption(test *testing.T) {
 	for _, args := range [][]string{{"nothing"}, {"completion"}, {"--nothing"}, {"clock", "--nothing"}} {
-		harness := newHarness()
+		harness := newHarness(test)
 		if status := harness.run(args...); status != 1 {
 			test.Errorf("%v: status %d", args, status)
 		}
@@ -252,7 +252,7 @@ func TestUnknownCommandAndOption(test *testing.T) {
 
 func TestDeviceOptionBeforeAndAfterTheCommand(test *testing.T) {
 	for _, args := range [][]string{{"--device", "x", "values", "1=1"}, {"values", "1=1", "--device", "x"}} {
-		harness := newHarness()
+		harness := newHarness(test)
 		if status := harness.run(args...); status != 0 {
 			test.Fatalf("%v: status %d, %q", args, status, harness.stderr.String())
 		}
@@ -264,7 +264,7 @@ func TestDeviceOptionBeforeAndAfterTheCommand(test *testing.T) {
 
 func TestTraceOptionBeforeAndAfterTheCommand(test *testing.T) {
 	for _, args := range [][]string{{"--trace", "values", "1=1"}, {"values", "1=1", "--trace"}} {
-		harness := newHarness()
+		harness := newHarness(test)
 		if status := harness.run(args...); status != 0 {
 			test.Fatalf("%v: status %d", args, status)
 		}
@@ -272,7 +272,7 @@ func TestTraceOptionBeforeAndAfterTheCommand(test *testing.T) {
 			test.Errorf("%v: stderr %q", args, harness.stderr.String())
 		}
 	}
-	harness := newHarness()
+	harness := newHarness(test)
 	harness.run("values", "1=1")
 	if harness.stderr.Len() != 0 {
 		test.Errorf("without --trace: stderr %q", harness.stderr.String())
@@ -280,7 +280,7 @@ func TestTraceOptionBeforeAndAfterTheCommand(test *testing.T) {
 }
 
 func TestDevicesWithScreens(test *testing.T) {
-	harness := newHarness()
+	harness := newHarness(test)
 	harness.screens = []string{"/dev/hidraw2\t0483:0065\ta\t-", "/dev/hidraw10\t0483:0065\t-\tS1"}
 	if status := harness.run("devices", "--device", "ignored"); status != 0 {
 		test.Fatalf("status %d", status)
@@ -294,7 +294,7 @@ func TestDevicesWithScreens(test *testing.T) {
 }
 
 func TestDevicesWithNoScreen(test *testing.T) {
-	harness := newHarness()
+	harness := newHarness(test)
 	if status := harness.run("devices"); status != 0 {
 		test.Fatalf("status %d", status)
 	}
@@ -304,7 +304,7 @@ func TestDevicesWithNoScreen(test *testing.T) {
 }
 
 func TestDevicesWithNoScreenAndNearMissesNamesThem(test *testing.T) {
-	harness := newHarness()
+	harness := newHarness(test)
 	harness.nearMisses = []string{"found a with reports of 64 and 65 bytes, those of the screen are 65", "found b"}
 	if status := harness.run("devices"); status != 0 {
 		test.Fatalf("status %d", status)
@@ -316,7 +316,7 @@ func TestDevicesWithNoScreenAndNearMissesNamesThem(test *testing.T) {
 }
 
 func TestDevicesWithAScreenWritesOnlyTheScreen(test *testing.T) {
-	harness := newHarness()
+	harness := newHarness(test)
 	harness.screens = []string{"/dev/hidraw2\t0483:0065\ta\t-"}
 	harness.nearMisses = []string{"found a"}
 	if status := harness.run("devices"); status != 0 {
@@ -351,7 +351,7 @@ func TestWrongArgumentsFailBeforeTheTransportIsOpened(test *testing.T) {
 		{[]string{"raw", "03", "--seconds", "x"}, `invalid --seconds "x": want a whole number of 1 or more`},
 	}
 	for _, scenario := range cases {
-		harness := newHarness()
+		harness := newHarness(test)
 		harness.expectFailure(test, scenario.want, scenario.args...)
 		if len(harness.opened) != 0 {
 			test.Errorf("%v: opened the transport", scenario.args)
@@ -360,13 +360,13 @@ func TestWrongArgumentsFailBeforeTheTransportIsOpened(test *testing.T) {
 }
 
 func TestOpeningFailureIsReported(test *testing.T) {
-	harness := newHarness()
+	harness := newHarness(test)
 	harness.openErr = errFake
 	harness.expectFailure(test, "fake failure", "values", "1=1")
 }
 
 func TestClock(test *testing.T) {
-	harness := newHarness()
+	harness := newHarness(test)
 	if status := harness.run("clock"); status != 0 {
 		test.Fatalf("status %d: %q", status, harness.stderr.String())
 	}
@@ -386,7 +386,7 @@ func TestClock(test *testing.T) {
 }
 
 func TestValues(test *testing.T) {
-	harness := newHarness()
+	harness := newHarness(test)
 	if status := harness.run("values", "1=0x1234", "255=1"); status != 0 {
 		test.Fatalf("status %d: %q", status, harness.stderr.String())
 	}
@@ -415,7 +415,7 @@ func writeTheme(test *testing.T, size int) string {
 }
 
 func TestUploadComplete(test *testing.T) {
-	harness := newHarness()
+	harness := newHarness(test)
 	harness.transport.ackWhenEmpty = true
 	if status := harness.run("upload", writeTheme(test, 2500)); status != 0 {
 		test.Fatalf("status %d: %q", status, harness.stderr.String())
@@ -444,7 +444,7 @@ upload complete: 2500 bytes in 3 data blocks
 }
 
 func TestUploadFailsOnAnUnexpectedAnswer(test *testing.T) {
-	harness := newHarness()
+	harness := newHarness(test)
 	harness.transport.queue = []readResult{{report: reportOf(0x43)}}
 	if status := harness.run("upload", writeTheme(test, 2500)); status != 1 {
 		test.Fatalf("status %d", status)
@@ -461,7 +461,7 @@ func TestUploadFailsOnAnUnexpectedAnswer(test *testing.T) {
 }
 
 func TestUploadNeedsNoCacheDirectoryAndDoesNotLookForOne(test *testing.T) {
-	harness := newHarness()
+	harness := newHarness(test)
 	harness.transport.ackWhenEmpty = true
 	if status := harness.run("upload", writeTheme(test, 600)); status != 0 {
 		test.Fatalf("status %d: %q", status, harness.stderr.String())
@@ -475,7 +475,7 @@ func TestUploadNeedsNoCacheDirectoryAndDoesNotLookForOne(test *testing.T) {
 }
 
 func TestListen(test *testing.T) {
-	harness := newHarness()
+	harness := newHarness(test)
 	harness.transport.queue = []readResult{{report: reportOf(0x11)}, {report: reportOf(0x22)}}
 	if status := harness.run("listen", "--seconds", "1"); status != 0 {
 		test.Fatalf("status %d: %q", status, harness.stderr.String())
@@ -499,18 +499,18 @@ func TestListen(test *testing.T) {
 }
 
 func TestListenDefaultsToFiveSecondsAndFailsOnAReadError(test *testing.T) {
-	harness := newHarness()
+	harness := newHarness(test)
 	harness.run("listen")
 	if got := harness.transport.readLimits[0]; got != 5*time.Second {
 		test.Errorf("first limit %v", got)
 	}
-	failing := newHarness()
+	failing := newHarness(test)
 	failing.transport.queue = []readResult{{err: errFake}}
 	failing.expectFailure(test, "fake failure", "listen")
 }
 
 func TestRaw(test *testing.T) {
-	harness := newHarness()
+	harness := newHarness(test)
 	harness.transport.queue = []readResult{{report: reportOf(0x43)}}
 	if status := harness.run("raw", "03", "01", "15"); status != 0 {
 		test.Fatalf("status %d: %q", status, harness.stderr.String())
@@ -531,7 +531,7 @@ func TestRaw(test *testing.T) {
 }
 
 func TestRawFailsWhenTheWriteFails(test *testing.T) {
-	harness := newHarness()
+	harness := newHarness(test)
 	harness.transport.writeErr = errFake
 	harness.expectFailure(test, "fake failure", "raw", "03")
 	if harness.transport.closed != 1 {
@@ -542,7 +542,7 @@ func TestRawFailsWhenTheWriteFails(test *testing.T) {
 var _ smartmonitor.Transport = (*fakeTransport)(nil)
 
 func TestVersionFlagPrintsTheVersionLine(test *testing.T) {
-	harness := newHarness()
+	harness := newHarness(test)
 	harness.version = "v1.2.3"
 	if status := harness.run("--version"); status != 0 {
 		test.Fatalf("status %d, stderr %q", status, harness.stderr.String())

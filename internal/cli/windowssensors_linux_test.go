@@ -89,7 +89,7 @@ func windowsHarness(test *testing.T) (*harness, *fakewinsensors.Fake) {
 		// The counters do not change, so that the rates are 0.0 whatever the time between the samples.
 		Tables: [][]windowssensors.Interface{{{LUID: 1, Flags: 0x05, InOctets: 5000, OutOctets: 7000}}},
 	}
-	harness := newHarness()
+	harness := newHarness(test)
 	harness.controller = &fakeSource{names: []string{"commander.1.temp"}, values: map[string]float64{"commander.1.temp": 37.3}}
 	set := withWindowsSensors(sourceSet{controller: harness.controller, controllerProblem: func() error { return harness.controllerProblem }}, seam)
 	harness.set = &set

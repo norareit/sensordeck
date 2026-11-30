@@ -15,14 +15,14 @@ import (
 	"github.com/norareit/sensordeck/internal/themecompile"
 )
 
-func newSession() *session {
-	harness := newHarness()
+func newSession(test testing.TB) *session {
+	harness := newHarness(test)
 	harness.configDir = "/nowhere"
 	return &session{env: environment{userConfigDir: func() (string, error) { return harness.configDir, nil }}}
 }
 
 func TestLoadConfigWithTagsGivesItsMappingsAndNoTheme(test *testing.T) {
-	loaded, err := newSession().loadConfig("/c/config.yaml", []byte(twoTags))
+	loaded, err := newSession(test).loadConfig("/c/config.yaml", []byte(twoTags))
 	if err != nil || loaded.theme != nil || len(loaded.settings.Mappings) != 2 {
 		test.Errorf("got %+v, %v", loaded, err)
 	}
@@ -34,7 +34,7 @@ func TestLoadConfigWithABuiltInThemeGivesItsTags(test *testing.T) {
 	if err != nil {
 		test.Fatal(err)
 	}
-	loaded, err := newSession().loadConfig("/c/config.yaml", []byte("theme: minimal-dark\n"))
+	loaded, err := newSession(test).loadConfig("/c/config.yaml", []byte("theme: minimal-dark\n"))
 	if err != nil {
 		test.Fatal(err)
 	}
@@ -50,17 +50,17 @@ func TestLoadConfigResolvesARelativeFolderAgainstTheConfigFileNotTheWorkingDirec
 	for _, value := range []string{"./folder", "folder/", "../" + filepath.Base(filepath.Dir(folder)) + "/folder"} {
 		directory := filepath.Dir(folder)
 		path := filepath.Join(directory, "config.yaml")
-		loaded, err := newSession().loadConfig(path, []byte("theme: "+value+"\n"))
+		loaded, err := newSession(test).loadConfig(path, []byte("theme: "+value+"\n"))
 		if err != nil || !bytes.Equal(loaded.theme.file, want.File) {
 			test.Errorf("%s: %v", value, err)
 		}
 	}
 	inside := filepath.Join(folder, "config.yaml")
-	loaded, err := newSession().loadConfig(inside, []byte("theme: .\n"))
+	loaded, err := newSession(test).loadConfig(inside, []byte("theme: .\n"))
 	if err != nil || !bytes.Equal(loaded.theme.file, want.File) {
 		test.Errorf("theme .: %v", err)
 	}
-	loaded, err = newSession().loadConfig("/elsewhere/config.yaml", []byte("theme: '"+folder+"'\n"))
+	loaded, err = newSession(test).loadConfig("/elsewhere/config.yaml", []byte("theme: '"+folder+"'\n"))
 	if err != nil || !bytes.Equal(loaded.theme.file, want.File) {
 		test.Errorf("an absolute folder: %v", err)
 	}
@@ -68,7 +68,7 @@ func TestLoadConfigResolvesARelativeFolderAgainstTheConfigFileNotTheWorkingDirec
 
 func TestLoadConfigWithAThemeWithNoNumberWidgetGivesNoMapping(test *testing.T) {
 	folder := writeThemeFolder(test, "name: none\nbackground: \"#000000\"\nfonts:\n  body: {file: body.ttf, size: 20, color: \"#ffffff\"}\nwidgets:\n  - {type: text, font: body, text: Hello, x: 4, y: 4}\n")
-	loaded, err := newSession().loadConfig("/c/config.yaml", []byte("theme: '"+folder+"'\n"))
+	loaded, err := newSession(test).loadConfig("/c/config.yaml", []byte("theme: '"+folder+"'\n"))
 	if err != nil || len(loaded.settings.Mappings) != 0 || loaded.theme == nil {
 		test.Errorf("got %+v, %v", loaded, err)
 	}
@@ -76,7 +76,7 @@ func TestLoadConfigWithAThemeWithNoNumberWidgetGivesNoMapping(test *testing.T) {
 
 func TestLoadConfigNamesAThemeThatFailsToCompile(test *testing.T) {
 	missing := filepath.Join(test.TempDir(), "nothing")
-	_, err := newSession().loadConfig("/c/config.yaml", []byte("theme: '"+missing+"'\n"))
+	_, err := newSession(test).loadConfig("/c/config.yaml", []byte("theme: '"+missing+"'\n"))
 	if want := "theme: " + filepath.Join(missing, "theme.yaml") + ": cannot read the file: no such file or directory"; err == nil || err.Error() != want {
 		test.Errorf("error %v, want %s", err, want)
 	}
@@ -226,16 +226,16 @@ func TestPollTakesADeletedFileAsAChangeThatIsNotApplied(test *testing.T) {
 }
 
 func TestLoadConfigFileLoadsTagsAndNamesTheFileInItsErrors(test *testing.T) {
-	loaded, err := newSession().loadConfigFile("/c/config.yaml", []byte(twoTags))
+	loaded, err := newSession(test).loadConfigFile("/c/config.yaml", []byte(twoTags))
 	if err != nil || loaded.theme != nil || len(loaded.settings.Mappings) != 2 {
 		test.Errorf("got %+v, %v", loaded, err)
 	}
 	for name, content := range map[string]string{"a file that does not parse": "tags: [", "a theme that does not compile": "theme: no-such-theme\n"} {
-		_, err := newSession().loadConfigFile("/c/config.yaml", []byte(content))
+		_, err := newSession(test).loadConfigFile("/c/config.yaml", []byte(content))
 		if err == nil || !strings.HasPrefix(err.Error(), "config file /c/config.yaml: ") {
 			test.Errorf("%s: error %v", name, err)
 		}
-		_, inner := newSession().loadConfig("/c/config.yaml", []byte(content))
+		_, inner := newSession(test).loadConfig("/c/config.yaml", []byte(content))
 		if err != nil && inner != nil && err.Error() != "config file /c/config.yaml: "+inner.Error() {
 			test.Errorf("%s: error %q holds more than the prefix and %q", name, err, inner)
 		}

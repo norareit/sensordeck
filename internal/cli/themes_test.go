@@ -20,7 +20,7 @@ import (
 // not created.
 func themesHarness(test *testing.T) (*harness, string) {
 	test.Helper()
-	harness := newHarness()
+	harness := newHarness(test)
 	harness.configDir = test.TempDir()
 	return harness, filepath.Join(harness.configDir, "sensordeck", "themes")
 }
@@ -187,7 +187,7 @@ func TestAFileInTheThemesDirectoryIsNoTheme(test *testing.T) {
 	if got := readFile(test, out); !reflect.DeepEqual(got, builtinResult(test).File) {
 		test.Error("the built-in theme was not compiled")
 	}
-	other := newHarness()
+	other := newHarness(test)
 	other.configDir = harness.configDir
 	other.expectFailure(test, "no installed or built-in theme is named other; a folder is named by a path, such as ./other",
 		"theme", "compile", "other", filepath.Join(test.TempDir(), "x.dat"))
@@ -206,7 +206,7 @@ func TestANameFoundNowhereIsAnErrorAndWritesNothing(test *testing.T) {
 }
 
 func TestAMissingConfigDirectoryFailsANameButNotAFolder(test *testing.T) {
-	harness := newHarness()
+	harness := newHarness(test)
 	harness.configDirErr = errors.New("neither $XDG_CONFIG_HOME nor $HOME are defined")
 	out := filepath.Join(test.TempDir(), "img.dat")
 	harness.expectFailure(test, "cannot find the config directory: neither $XDG_CONFIG_HOME nor $HOME are defined",
@@ -312,7 +312,7 @@ func TestThemeListShowsWhatTheLookupFinds(test *testing.T) {
 	if linked == "" {
 		want = strings.SplitN(want, "\n", 2)[1]
 	}
-	harness = newHarness()
+	harness = newHarness(test)
 	harness.configDir = filepath.Dir(filepath.Dir(themes))
 	if status := harness.run("theme", "list"); status != 0 || harness.stdout.String() != want {
 		test.Fatalf("status %d, stdout %q, want %q", status, harness.stdout.String(), want)
@@ -320,7 +320,7 @@ func TestThemeListShowsWhatTheLookupFinds(test *testing.T) {
 }
 
 func TestThemeListFailsWhereTheLookupFails(test *testing.T) {
-	harness := newHarness()
+	harness := newHarness(test)
 	harness.configDirErr = errors.New("no home")
 	harness.expectFailure(test, "cannot find the config directory: no home", "theme", "list")
 

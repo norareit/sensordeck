@@ -22,7 +22,7 @@ func TestTheCommandsThatWriteToTheScreenRefuseWhileAnotherProcessHasIt(test *tes
 	}
 	for system, stop := range stopText {
 		for _, arguments := range [][]string{{"clock"}, {"values", "1=2"}, {"upload", writeConfig(test, "x")}, {"listen"}, {"raw", "01"}} {
-			harness := newHarness()
+			harness := newHarness(test)
 			harness.system = system
 			harness.openErr = &devicelock.InUseError{Holder: otherHolder}
 			if status := harness.run(arguments...); status != 1 {
@@ -40,7 +40,7 @@ func TestTheCommandsThatWriteToTheScreenRefuseWhileAnotherProcessHasIt(test *tes
 }
 
 func TestRunRefusesBeforeItWritesAnythingWhileAnotherProcessHasTheScreen(test *testing.T) {
-	harness := newHarness()
+	harness := newHarness(test)
 	harness.openErr = &devicelock.InUseError{Holder: otherHolder}
 	harness.startSession = func(context.Context, config.Colour) (heldSession, setupNotice, error) {
 		test.Error("a session was started")
@@ -60,7 +60,7 @@ func TestRunRefusesBeforeItWritesAnythingWhileAnotherProcessHasTheScreen(test *t
 }
 
 func TestAnErrorOfTheOpeningThatIsNotALockKeepsItsText(test *testing.T) {
-	harness := newHarness()
+	harness := newHarness(test)
 	harness.openErr = errors.New("no screen")
 	harness.run("clock")
 	if got := harness.stderr.String(); got != "sensordeck: no screen\n" {
@@ -70,7 +70,7 @@ func TestAnErrorOfTheOpeningThatIsNotALockKeepsItsText(test *testing.T) {
 
 func TestDevicesAndSensorsTakeNoLockOfTheScreen(test *testing.T) {
 	for _, arguments := range [][]string{{"devices"}, {"sensors"}} {
-		harness := newHarness()
+		harness := newHarness(test)
 		harness.openErr = &devicelock.InUseError{}
 		harness.screens = []string{"a screen"}
 		harness.sources = []sensors.Source{&fakeSource{names: []string{"cpu.temp"}, values: map[string]float64{"cpu.temp": 1}}}
@@ -92,7 +92,7 @@ func (source refusingSource) Read(context.Context, func(string) bool) []sensors.
 }
 
 func TestSensorsLeavesOutTheProbesOfAControllerInUseAndSaysSoOnce(test *testing.T) {
-	harness := newHarness()
+	harness := newHarness(test)
 	harness.set = &sourceSet{
 		others:     []sensors.Source{&fakeSource{names: []string{"cpu.temp"}, values: map[string]float64{"cpu.temp": 42}}},
 		controller: &fakeSource{},
@@ -113,7 +113,7 @@ func TestSensorsLeavesOutTheProbesOfAControllerInUseAndSaysSoOnce(test *testing.
 }
 
 func TestSensorsWithNoOtherReadingSaysSoAfterTheLineOfTheController(test *testing.T) {
-	harness := newHarness()
+	harness := newHarness(test)
 	harness.set = &sourceSet{
 		controller:       &fakeSource{},
 		reportController: func(refused func(err error)) sensors.Source { return refusingSource{refused: refused} },
@@ -129,7 +129,7 @@ func TestSensorsWithNoOtherReadingSaysSoAfterTheLineOfTheController(test *testin
 func TestTheKeeperWritesTheLineOfAControllerInUseOnceOverSeveralSetups(test *testing.T) {
 	refusal := fmt.Errorf("the controller is %w", &devicelock.InUseError{Holder: otherHolder})
 	lighting := &fakeLighting{setupErrors: []error{refusal, refusal, refusal}}
-	harness := runKeeping(lighting, 100)
+	harness := runKeeping(test, lighting, 100)
 	harness.run("run", "--config", writeConfig(test, colourTags("10s")))
 	want := "controller setup failed: the controller is in use by another sensordeck process" + otherHolder + "\n"
 	if got := harness.stderr.String(); got != want {

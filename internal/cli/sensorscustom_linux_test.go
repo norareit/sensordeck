@@ -9,7 +9,7 @@ import (
 
 func sensorsHarness(test *testing.T) *harness {
 	test.Helper()
-	harness := newHarness()
+	harness := newHarness(test)
 	harness.configDir = test.TempDir()
 	harness.sources = []sensors.Source{&fakeSource{names: []string{"cpu.temp"}, values: map[string]float64{"cpu.temp": 51}}}
 	return harness
@@ -96,7 +96,7 @@ func TestSensorsSaysNoSensorCanBeReadOnlyWhenNoMetricHasAValue(test *testing.T) 
 		"a custom value": "metrics: {a.b: {file: " + value + "}}\ntags: {cpu.temp: 1}\n",
 		"no value":       "metrics: {a.b: {file: /nowhere/x}}\ntags: {cpu.temp: 1}\n",
 	} {
-		harness := newHarness()
+		harness := newHarness(test)
 		harness.configDir = test.TempDir()
 		writeDefaultConfig(test, harness, content)
 		harness.run("sensors")

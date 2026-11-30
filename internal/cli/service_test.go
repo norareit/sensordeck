@@ -14,7 +14,7 @@ import (
 // built-in theme, and whose executable is a file in another temporary directory.
 func serviceHarness(test *testing.T) *harness {
 	test.Helper()
-	harness := newHarness()
+	harness := newHarness(test)
 	harness.configDir = test.TempDir()
 	harness.executablePath = filepath.Join(test.TempDir(), "sensordeck")
 	writeTestFile(test, harness.executablePath, "#!/bin/sh\n")
@@ -197,7 +197,7 @@ func TestInstallFailsWithoutTheExecutableAndWritesNothing(test *testing.T) {
 // the one of run.
 func runErrorOf(test *testing.T, configPath string) string {
 	test.Helper()
-	other := newHarness()
+	other := newHarness(test)
 	if status := other.run("run", "--config", configPath); status != 1 {
 		test.Fatalf("run: status %d", status)
 	}

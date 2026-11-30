@@ -24,9 +24,9 @@ func writeConfig(test *testing.T, content string) string {
 	return path
 }
 
-// runWith gives a harness with one fake source and a stop after the given number of waits.
-func runWith(source *fakeSource, stopAfterWaits int) *harness {
-	harness := newHarness()
+// runWith gives a harness of the test with one fake source and a stop after the given number of waits.
+func runWith(test testing.TB, source *fakeSource, stopAfterWaits int) *harness {
+	harness := newHarness(test)
 	harness.sources = []sensors.Source{source}
 	harness.onWait = func(count int) {
 		if count >= stopAfterWaits {
@@ -78,7 +78,7 @@ func TestRunConfigErrorsOpenNoTransport(test *testing.T) {
 		{"argument", nil, []string{"run", "x"}, `unknown command "x" for "sensordeck run"`},
 	}
 	for _, each := range cases {
-		harness := newHarness()
+		harness := newHarness(test)
 		if each.setup != nil {
 			each.setup(harness)
 		}
@@ -101,7 +101,7 @@ func TestRunReadsTheDefaultConfigFile(test *testing.T) {
 	if err := os.WriteFile(filepath.Join(directory, "sensordeck", "config.yaml"), []byte(twoTags), 0o644); err != nil {
 		test.Fatal(err)
 	}
-	harness := runWith(twoMetrics(), 1)
+	harness := runWith(test, twoMetrics(), 1)
 	harness.configDir = directory
 	if status := harness.run("run"); status != 0 {
 		test.Fatalf("status %d, stderr %q", status, harness.stderr.String())
@@ -112,7 +112,7 @@ func TestRunReadsTheDefaultConfigFile(test *testing.T) {
 }
 
 func TestRunStartsWithTheClockAndTheFirstRound(test *testing.T) {
-	harness := runWith(twoMetrics(), 1)
+	harness := runWith(test, twoMetrics(), 1)
 	if status := harness.run("run", "--config", writeConfig(test, twoTags)); status != 0 {
 		test.Fatalf("status %d, stderr %q", status, harness.stderr.String())
 	}
@@ -134,7 +134,7 @@ func TestRunStartsWithTheClockAndTheFirstRound(test *testing.T) {
 
 func TestRunAsksTheSourcesOnlyForTheMappedNames(test *testing.T) {
 	source := &fakeSource{names: []string{"cpu.temp", "cpu.clock", "ram.used"}, values: map[string]float64{"cpu.temp": 1, "ram.used": 2}}
-	runWith(source, 1).run("run", "--config", writeConfig(test, "tags: {cpu.temp: 1, ram.used: 2}\n"))
+	runWith(test, source, 1).run("run", "--config", writeConfig(test, "tags: {cpu.temp: 1, ram.used: 2}\n"))
 	if want := [][]string{{"cpu.temp", "ram.used"}}; !reflect.DeepEqual(source.asked, want) {
 		test.Errorf("asked %v", source.asked)
 	}
@@ -175,7 +175,7 @@ func timeline(written []stamped) string {
 
 func runStamped(test *testing.T, interval string, waits int, setup func(*harness)) (*harness, []stamped) {
 	test.Helper()
-	harness := runWith(twoMetrics(), waits)
+	harness := runWith(test, twoMetrics(), waits)
 	if setup != nil {
 		setup(harness)
 	}
@@ -226,7 +226,7 @@ func TestRunWithAnIntervalOfThreeHundredMillisecondsWritesTheClockOncePerSecond(
 
 func TestRunStartedWithinASecondTicksOnTheWholeSecondsAndRoundsKeepTheirPlaces(test *testing.T) {
 	started := startOfTheRun().Add(400 * time.Millisecond)
-	harness := runWith(twoMetrics(), 6)
+	harness := runWith(test, twoMetrics(), 6)
 	harness.clock.current = started
 	written := stampWrites(harness, started)
 	harness.run("run", "--config", writeConfig(test, "interval: 1s\n"+twoTags))
@@ -246,7 +246,7 @@ func TestRunFollowsALongRoundAtOnceAndMakesUpNoClockOfThePassedSeconds(test *tes
 			harness.clock.sleep(2500 * time.Millisecond)
 		}
 	}
-	harness = runWith(source, 2)
+	harness = runWith(test, source, 2)
 	harness.sources = []sensors.Source{source}
 	written := stampWrites(harness, startOfTheRun())
 	harness.run("run", "--config", writeConfig(test, twoTags))
@@ -322,7 +322,7 @@ func TestRunMarksTheScreenLostWhenTheClockOfATickFailsAndLeavesTheReopeningToThe
 func TestRunLeavesAnUnavailableMetricOut(test *testing.T) {
 	source := twoMetrics()
 	delete(source.values, "cpu.temp")
-	harness := runWith(source, 1)
+	harness := runWith(test, source, 1)
 	harness.run("run", "--config", writeConfig(test, twoTags))
 	if want := valueReport(smartmonitor.Value{Tag: 2, Value: 1234}); harness.transport.writes[1] != want {
 		test.Errorf("values % X", harness.transport.writes[1][:10])
@@ -330,7 +330,7 @@ func TestRunLeavesAnUnavailableMetricOut(test *testing.T) {
 }
 
 func TestRunWritesNoReportWhenEveryMetricIsUnavailable(test *testing.T) {
-	harness := runWith(&fakeSource{names: []string{"cpu.temp", "cpu.clock"}}, 2)
+	harness := runWith(test, &fakeSource{names: []string{"cpu.temp", "cpu.clock"}}, 2)
 	harness.run("run", "--config", writeConfig(test, twoTags))
 	if got := kinds(test, harness.transport.writes); got != "CC" {
 		test.Errorf("writes %s", got)
@@ -347,7 +347,7 @@ func TestRun21MetricsGiveTwoReportsOrderedByTag(test *testing.T) {
 		source.values[name] = float64(number)
 		fmt.Fprintf(&config, "  %s: %d\n", name, 22-number)
 	}
-	harness := runWith(source, 1)
+	harness := runWith(test, source, 1)
 	harness.run("run", "--config", writeConfig(test, config.String()))
 	writes := harness.transport.writes
 	if got := kinds(test, writes); got != "CVV" {
@@ -372,7 +372,7 @@ func TestRunDoesNotMakeUpMissedRounds(test *testing.T) {
 			harness.clock.sleep(2500 * time.Millisecond)
 		}
 	}
-	harness = runWith(source, 1)
+	harness = runWith(test, source, 1)
 	harness.run("run", "--config", writeConfig(test, twoTags))
 	start := time.Date(2026, 11, 14, 15, 4, 5, 0, time.UTC)
 	want := []time.Time{start, start.Add(2500 * time.Millisecond)}
@@ -386,7 +386,7 @@ func TestRunDoesNotMakeUpMissedRounds(test *testing.T) {
 }
 
 func TestRunReopensALostScreenOncePerRound(test *testing.T) {
-	harness := runWith(twoMetrics(), 4)
+	harness := runWith(test, twoMetrics(), 4)
 	harness.transport.failWrites = []bool{false, true}
 	harness.transport.reopenResults = []error{errFake, errFake, nil}
 	harness.run("run", "--config", writeConfig(test, twoTags))
@@ -405,7 +405,7 @@ func TestRunReopensALostScreenOncePerRound(test *testing.T) {
 }
 
 func TestRunStopsWhileTheScreenIsLost(test *testing.T) {
-	harness := runWith(twoMetrics(), 3)
+	harness := runWith(test, twoMetrics(), 3)
 	harness.transport.failWrites = []bool{false, true}
 	harness.transport.reopenErr = errFake
 	if status := harness.run("run", "--config", writeConfig(test, twoTags)); status != 0 {
@@ -423,7 +423,7 @@ func TestRunWritesNothingAfterTheStopWhileAReadIsInProgress(test *testing.T) {
 	source := twoMetrics()
 	var harness *harness
 	source.onRead = func() { harness.cancelStop() }
-	harness = runWith(source, 100)
+	harness = runWith(test, source, 100)
 	if status := harness.run("run", "--config", writeConfig(test, twoTags)); status != 0 {
 		test.Fatalf("status %d", status)
 	}
@@ -433,7 +433,7 @@ func TestRunWritesNothingAfterTheStopWhileAReadIsInProgress(test *testing.T) {
 }
 
 func TestRunWithTraceWritesALineForEveryWriteAndReopening(test *testing.T) {
-	harness := runWith(twoMetrics(), 3)
+	harness := runWith(test, twoMetrics(), 3)
 	harness.transport.failWrites = []bool{false, true}
 	harness.transport.reopenResults = []error{errFake, nil}
 	harness.run("--trace", "run", "--config", writeConfig(test, twoTags))
@@ -462,8 +462,8 @@ func twoProbes() *fakeSource {
 }
 
 // runWithController gives a harness with one other source, a controller and a stop after the given number of waits.
-func runWithController(others, controller *fakeSource, stopAfterWaits int) *harness {
-	harness := runWith(others, stopAfterWaits)
+func runWithController(test testing.TB, others, controller *fakeSource, stopAfterWaits int) *harness {
+	harness := runWith(test, others, stopAfterWaits)
 	harness.controller = controller
 	return harness
 }
@@ -483,7 +483,7 @@ func startOfTheRun() time.Time { return time.Date(2026, 11, 14, 15, 4, 5, 0, tim
 
 func TestRunReadsTheControllerOncePerPeriod(test *testing.T) {
 	controller := twoProbes()
-	harness := runWithController(twoMetrics(), controller, 121) // rounds at 0 to 120 seconds
+	harness := runWithController(test, twoMetrics(), controller, 121) // rounds at 0 to 120 seconds
 	var calls []time.Time
 	controller.onRead = func() { calls = append(calls, harness.clock.current) }
 	harness.run("run", "--config", writeConfig(test, controllerTags))
@@ -497,7 +497,7 @@ func TestRunReadsTheControllerOncePerPeriod(test *testing.T) {
 func TestRunSendsTheKeptReadingsAndReadsTheOtherSourcesInEveryRound(test *testing.T) {
 	cpu := twoMetrics()
 	controller := twoProbes()
-	harness := runWithController(cpu, controller, 3)
+	harness := runWithController(test, cpu, controller, 3)
 	calls := 0
 	cpu.onRead = func() {
 		calls++
@@ -518,7 +518,7 @@ func TestRunSendsTheKeptReadingsAndReadsTheOtherSourcesInEveryRound(test *testin
 
 func TestRunWaitsAFullPeriodAfterAReadingThatGivesNothing(test *testing.T) {
 	controller := &fakeSource{names: []string{"commander.1.temp", "commander.2.temp"}}
-	harness := runWithController(twoMetrics(), controller, 60) // rounds at 0 to 59 seconds
+	harness := runWithController(test, twoMetrics(), controller, 60) // rounds at 0 to 59 seconds
 	harness.run("run", "--config", writeConfig(test, controllerTags))
 	reports := valueReports(harness)
 	if len(reports) != 60 || controller.readsAt != 1 {
@@ -537,7 +537,7 @@ func TestRunWaitsAFullPeriodAfterAReadingThatGivesNothing(test *testing.T) {
 func TestRunKeepsTheProbesOfAReadingThatGivesOnlySome(test *testing.T) {
 	controller := twoProbes()
 	delete(controller.values, "commander.2.temp")
-	harness := runWithController(twoMetrics(), controller, 3) // rounds at 0, 1 and 2 seconds
+	harness := runWithController(test, twoMetrics(), controller, 3) // rounds at 0, 1 and 2 seconds
 	controller.onRead = func() {
 		if controller.readsAt == 2 {
 			controller.values["commander.2.temp"] = 23
@@ -554,7 +554,7 @@ func TestRunKeepsTheProbesOfAReadingThatGivesOnlySome(test *testing.T) {
 
 func TestRunLeavesTheProbesOutAfterAReadingThatGivesNone(test *testing.T) {
 	controller := twoProbes()
-	harness := runWithController(twoMetrics(), controller, 4) // rounds at 0 to 3 seconds
+	harness := runWithController(test, twoMetrics(), controller, 4) // rounds at 0 to 3 seconds
 	controller.onRead = func() {
 		if controller.readsAt == 2 {
 			clear(controller.values)
@@ -571,7 +571,7 @@ func TestRunLeavesTheProbesOutAfterAReadingThatGivesNone(test *testing.T) {
 
 func TestRunReadsTheControllerInEveryRoundWhenThePeriodIsTheInterval(test *testing.T) {
 	controller := twoProbes()
-	harness := runWithController(twoMetrics(), controller, 3)
+	harness := runWithController(test, twoMetrics(), controller, 3)
 	harness.run("run", "--config", writeConfig(test, "interval: 1s\ncommander_interval: 1s\n"+controllerTags))
 	if controller.readsAt != 3 {
 		test.Errorf("the controller was read %d times", controller.readsAt)
@@ -581,7 +581,7 @@ func TestRunReadsTheControllerInEveryRoundWhenThePeriodIsTheInterval(test *testi
 // The period is measured from the start of the round that read the controller, not from the end of the reading.
 func TestRunMeasuresThePeriodFromTheStartOfTheRound(test *testing.T) {
 	controller := twoProbes()
-	harness := runWithController(twoMetrics(), controller, 1000)
+	harness := runWithController(test, twoMetrics(), controller, 1000)
 	var calls []time.Time
 	controller.onRead = func() {
 		calls = append(calls, harness.clock.current)
@@ -603,7 +603,7 @@ func TestRunMeasuresThePeriodFromTheStartOfTheRound(test *testing.T) {
 func TestRunMeasuresThePeriodFromTheStartOfALateRound(test *testing.T) {
 	others := twoMetrics()
 	controller := twoProbes()
-	harness := runWithController(others, controller, 1000)
+	harness := runWithController(test, others, controller, 1000)
 	otherCalls := 0
 	others.onRead = func() {
 		otherCalls++
@@ -628,7 +628,7 @@ func TestRunMeasuresThePeriodFromTheStartOfALateRound(test *testing.T) {
 
 func TestRunSendsTheKeptReadingsAfterALostScreenWithoutReadingTheController(test *testing.T) {
 	controller := twoProbes()
-	harness := runWithController(twoMetrics(), controller, 3)
+	harness := runWithController(test, twoMetrics(), controller, 3)
 	harness.transport.failWrites = []bool{false, true}
 	harness.transport.reopenResults = []error{errFake, nil}
 	harness.run("run", "--config", writeConfig(test, controllerTags))

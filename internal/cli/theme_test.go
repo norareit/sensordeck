@@ -34,7 +34,7 @@ func TestThemeDumpWritesTheFilesOfTheDump(test *testing.T) {
 	for _, extra := range [][]string{nil, {"--device", "/nowhere"}} {
 		input := writeSample(test)
 		output := filepath.Join(test.TempDir(), "a", "b")
-		harness := newHarness()
+		harness := newHarness(test)
 		args := append(append([]string{}, extra...), "theme", "dump", input, output)
 		if status := harness.run(args...); status != 0 {
 			test.Fatalf("%v: status %d, stderr %q", args, status, harness.stderr.String())
@@ -73,7 +73,7 @@ func TestThemeDumpReplacesItsFilesAndLeavesOthers(test *testing.T) {
 			test.Fatal(err)
 		}
 	}
-	harness := newHarness()
+	harness := newHarness(test)
 	if status := harness.run("theme", "dump", input, output); status != 0 {
 		test.Fatalf("status %d: %s", status, harness.stderr.String())
 	}
@@ -97,7 +97,7 @@ func TestThemeDumpFailsWithoutWritingAnythingOnAFileItCannotRead(test *testing.T
 	}
 	for input, want := range cases {
 		output := filepath.Join(directory, "out")
-		harness := newHarness()
+		harness := newHarness(test)
 		harness.expectFailure(test, want, "theme", "dump", input, output)
 		if _, err := os.Stat(output); !os.IsNotExist(err) {
 			test.Errorf("%s: the output directory was created", input)
@@ -113,13 +113,13 @@ func TestThemeDumpNamesThePathItCannotWrite(test *testing.T) {
 		test.Fatal(err)
 	}
 	below := filepath.Join(regular, "out")
-	newHarness().expectFailure(test, "cannot create the output directory "+below+": not a directory", "theme", "dump", input, below)
+	newHarness(test).expectFailure(test, "cannot create the output directory "+below+": not a directory", "theme", "dump", input, below)
 
 	blocked := filepath.Join(directory, "blocked")
 	if err := os.MkdirAll(filepath.Join(blocked, "theme.json"), 0o755); err != nil {
 		test.Fatal(err)
 	}
-	newHarness().expectFailure(test, "cannot write the file "+filepath.Join(blocked, "theme.json")+": is a directory", "theme", "dump", input, blocked)
+	newHarness(test).expectFailure(test, "cannot write the file "+filepath.Join(blocked, "theme.json")+": is a directory", "theme", "dump", input, blocked)
 }
 
 const compiledTheme = `name: cli
@@ -180,7 +180,7 @@ func TestThemeCompileWritesTheThemeFileAndTheTagsFile(test *testing.T) {
 					test.Fatal(err)
 				}
 			}
-			harness := newHarness()
+			harness := newHarness(test)
 			harness.sourcesErr = errors.New("sources must not be asked for")
 			args := append(append([]string{}, extra...), "theme", "compile", folder, outPath)
 			if status := harness.run(args...); status != 0 {
@@ -214,7 +214,7 @@ func TestThemePreviewWritesThePreviewOfTheCompiledFile(test *testing.T) {
 	folder := writeThemeFolder(test, compiledTheme)
 	directory := test.TempDir()
 	out := filepath.Join(directory, "preview.png")
-	harness := newHarness()
+	harness := newHarness(test)
 	if status := harness.run("theme", "preview", folder, out); status != 0 {
 		test.Fatalf("status %d, stderr %q", status, harness.stderr.String())
 	}
@@ -267,7 +267,7 @@ func countColours(picture image.Image) (white, red int) {
 func TestThemePreviewDrawsTheNormalStateOfAnAlarmNumber(test *testing.T) {
 	folder := writeThemeFolder(test, alarmPreviewTheme)
 	out := filepath.Join(test.TempDir(), "preview.png")
-	harness := newHarness()
+	harness := newHarness(test)
 	if status := harness.run("theme", "preview", folder, out); status != 0 {
 		test.Fatalf("status %d, stderr %q", status, harness.stderr.String())
 	}
@@ -299,7 +299,7 @@ func TestThemeCompileAndPreviewFailOnAFaultOfTheFolderAndWriteNothing(test *test
 	for _, command := range []string{"compile", "preview"} {
 		directory := test.TempDir()
 		out := filepath.Join(directory, "out")
-		newHarness().expectFailure(test, want, "theme", command, folder, out)
+		newHarness(test).expectFailure(test, want, "theme", command, folder, out)
 		if entries, _ := os.ReadDir(directory); len(entries) != 0 {
 			test.Errorf("%s: wrote %d files", command, len(entries))
 		}
@@ -308,14 +308,14 @@ func TestThemeCompileAndPreviewFailOnAFaultOfTheFolderAndWriteNothing(test *test
 
 func TestThemeCompileNamesWhatItCannotRead(test *testing.T) {
 	missing := filepath.Join(test.TempDir(), "nowhere")
-	newHarness().expectFailure(test, filepath.Join(missing, "theme.yaml")+": cannot read the file: no such file or directory",
+	newHarness(test).expectFailure(test, filepath.Join(missing, "theme.yaml")+": cannot read the file: no such file or directory",
 		"theme", "compile", missing, filepath.Join(test.TempDir(), "out.dat"))
 }
 
 func TestThemeCompileNamesThePathItCannotWrite(test *testing.T) {
 	folder := writeThemeFolder(test, compiledTheme)
 	below := filepath.Join(test.TempDir(), "missing", "img.dat")
-	newHarness().expectFailure(test, "cannot write the file "+below+": no such file or directory", "theme", "compile", folder, below)
+	newHarness(test).expectFailure(test, "cannot write the file "+below+": no such file or directory", "theme", "compile", folder, below)
 	if _, err := os.Stat(filepath.Dir(below)); !os.IsNotExist(err) {
 		test.Error("the directory was created")
 	}
@@ -330,7 +330,7 @@ func TestThemeFolderRefusesALinkOutOfTheFolder(test *testing.T) {
 	if err := os.Symlink(outside, filepath.Join(folder, "link.png")); err != nil {
 		test.Skip("no symbolic links here: ", err)
 	}
-	newHarness().expectFailure(test, filepath.Join(folder, "theme.yaml")+": background: cannot read link.png: path escapes from parent",
+	newHarness(test).expectFailure(test, filepath.Join(folder, "theme.yaml")+": background: cannot read link.png: path escapes from parent",
 		"theme", "compile", folder, filepath.Join(test.TempDir(), "out.dat"))
 
 	inside := writeThemeFolder(test, "name: cli\nbackground: link.png\n")
@@ -340,7 +340,7 @@ func TestThemeFolderRefusesALinkOutOfTheFolder(test *testing.T) {
 	if err := os.Symlink("real.png", filepath.Join(inside, "link.png")); err != nil {
 		test.Fatal(err)
 	}
-	harness := newHarness()
+	harness := newHarness(test)
 	if status := harness.run("theme", "compile", inside, filepath.Join(test.TempDir(), "out.dat")); status != 0 {
 		test.Errorf("a link inside the folder: status %d, %s", status, harness.stderr.String())
 	}
@@ -351,7 +351,7 @@ func TestThemeCompileGivesTheSameBytesForACopyOfTheFolder(test *testing.T) {
 	var files [2][2][]byte
 	for position, folder := range []string{first, second} {
 		out := filepath.Join(test.TempDir(), "img.dat")
-		if status := newHarness().run("theme", "compile", folder, out); status != 0 {
+		if status := newHarness(test).run("theme", "compile", folder, out); status != 0 {
 			test.Fatalf("status %d", status)
 		}
 		files[position][0], _ = os.ReadFile(out)
@@ -366,7 +366,7 @@ func TestThemeCompileNamesAFolderWithoutThemeYaml(test *testing.T) {
 	folder := test.TempDir()
 	for _, command := range []string{"compile", "preview"} {
 		directory := test.TempDir()
-		newHarness().expectFailure(test, filepath.Join(folder, "theme.yaml")+": cannot read the file: no such file or directory",
+		newHarness(test).expectFailure(test, filepath.Join(folder, "theme.yaml")+": cannot read the file: no such file or directory",
 			"theme", command, folder, filepath.Join(directory, "out"))
 		if entries, _ := os.ReadDir(directory); len(entries) != 0 {
 			test.Errorf("%s: wrote %d files", command, len(entries))
@@ -377,7 +377,7 @@ func TestThemeCompileNamesAFolderWithoutThemeYaml(test *testing.T) {
 func TestThemeCompileNamesInvalidYaml(test *testing.T) {
 	folder := writeThemeFolder(test, "name: [a\n")
 	directory := test.TempDir()
-	harness := newHarness()
+	harness := newHarness(test)
 	if status := harness.run("theme", "compile", folder, filepath.Join(directory, "out.dat")); status != 1 ||
 		!strings.HasPrefix(harness.stderr.String(), "sensordeck: "+filepath.Join(folder, "theme.yaml")+": yaml: ") {
 		test.Errorf("status %d, stderr %q", status, harness.stderr.String())
@@ -396,13 +396,13 @@ func TestThemeFolderRefusesAnImageLinkedOutOfTheFolder(test *testing.T) {
 	if err := os.Symlink(outside, filepath.Join(folder, "link.png")); err != nil {
 		test.Skip("no symbolic links here: ", err)
 	}
-	newHarness().expectFailure(test, filepath.Join(folder, "theme.yaml")+": widget 1 (image): cannot read link.png: path escapes from parent",
+	newHarness(test).expectFailure(test, filepath.Join(folder, "theme.yaml")+": widget 1 (image): cannot read link.png: path escapes from parent",
 		"theme", "compile", folder, filepath.Join(test.TempDir(), "out.dat"))
 }
 
 func TestThemeCompilePreviewAndUseHelpNameTheFirstArgumentAsANameOrFolder(test *testing.T) {
 	for _, command := range []string{"compile", "preview", "use"} {
-		harness := newHarness()
+		harness := newHarness(test)
 		if status := harness.run("theme", command, "--help"); status != 0 {
 			test.Fatalf("%s: status %d", command, status)
 		}

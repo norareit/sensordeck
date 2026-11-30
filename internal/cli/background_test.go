@@ -14,7 +14,7 @@ import (
 // the waits.
 func backgroundHarness(test *testing.T, system string, stopAfterWaits int) *harness {
 	test.Helper()
-	harness := runWith(twoMetrics(), stopAfterWaits)
+	harness := runWith(test, twoMetrics(), stopAfterWaits)
 	harness.system = system
 	harness.cacheDir = test.TempDir()
 	harness.cacheDirErr = nil
@@ -42,7 +42,7 @@ func withoutTimes(test *testing.T, lines []string) []string {
 }
 
 func TestTheHelpOfRunDoesNotNameTheBackgroundFlag(test *testing.T) {
-	harness := newHarness()
+	harness := newHarness(test)
 	if status := harness.run("run", "--help"); status != 0 || strings.Contains(harness.stdout.String(), "background") {
 		test.Errorf("status %d, %q", status, harness.stdout.String())
 	}
@@ -76,10 +76,10 @@ func TestABackgroundRunWritesItsLinesToTheLogAndNothingElseOnEverySystem(test *t
 }
 
 func TestABackgroundRunWithNoCacheDirectoryOrNoLogFailsOnStandardError(test *testing.T) {
-	harness := newHarness()
+	harness := newHarness(test)
 	harness.expectFailure(test, "cannot find the cache directory: no cache directory in this test", "run", "--background", "--config", writeConfig(test, twoTags))
 
-	harness = newHarness()
+	harness = newHarness(test)
 	harness.cacheDir = test.TempDir()
 	harness.cacheDirErr = nil
 	writeTestFile(test, filepath.Join(harness.cacheDir, "sensordeck"), "a file\n")
@@ -95,7 +95,7 @@ func TestABackgroundRunWithNoCacheDirectoryOrNoLogFailsOnStandardError(test *tes
 
 func TestOnWindowsTheEventIsHeldBeforeTheDetachAndASignalEndsTheRunWithTheTeardown(test *testing.T) {
 	lighting := &fakeLighting{}
-	harness := runKeeping(lighting, 1<<30)
+	harness := runKeeping(test, lighting, 1<<30)
 	harness.system = "windows"
 	harness.cacheDir = test.TempDir()
 	harness.cacheDirErr = nil

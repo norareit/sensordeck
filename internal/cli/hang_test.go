@@ -55,7 +55,7 @@ func (restarter *fakeRestarter) restart(stop context.Context) restartResult {
 
 func TestRestartAfterHangOfATimeoutThatRestartedTheScreen(test *testing.T) {
 	for _, outcome := range []restartOutcome{restartedOpen, restartedNotOpen} {
-		harness := newHarness()
+		harness := newHarness(test)
 		restarter := newFakeRestarter(harness, restartResult{outcome: outcome, index: 33})
 		err := restartAfterHang(fmt.Errorf("write /dev/hidraw3: %w", errTimeout), restarter)
 		want := "write /dev/hidraw3: fake timeout: the screen has hung. sensordeck restarted it, so run the command again"
@@ -72,7 +72,7 @@ func TestRestartAfterHangOfATimeoutThatRestartedTheScreen(test *testing.T) {
 }
 
 func TestRestartAfterHangOfATimeoutThatDidNotRestartTheScreen(test *testing.T) {
-	harness := newHarness()
+	harness := newHarness(test)
 	restarter := newFakeRestarter(harness, restartResult{outcome: notRestarted})
 	err := restartAfterHang(errTimeout, restarter)
 	want := "fake timeout: the screen has hung and did not restart. Unplugging the screen once recovers it"
@@ -82,7 +82,7 @@ func TestRestartAfterHangOfATimeoutThatDidNotRestartTheScreen(test *testing.T) {
 }
 
 func TestRestartAfterHangOfATimeoutThatCannotBeRestarted(test *testing.T) {
-	harness := newHarness()
+	harness := newHarness(test)
 	restarter := newFakeRestarter(harness, restartResult{outcome: restartNotPossible, err: errors.New("permission denied")})
 	err := restartAfterHang(errTimeout, restarter)
 	want := `fake timeout: the screen has hung and sensordeck cannot restart it: permission denied. Installing the current ` +
@@ -94,7 +94,7 @@ func TestRestartAfterHangOfATimeoutThatCannotBeRestarted(test *testing.T) {
 }
 
 func TestRestartAfterHangGivesAnotherErrorBackAsItIsWithNoRestart(test *testing.T) {
-	harness := newHarness()
+	harness := newHarness(test)
 	restarter := newFakeRestarter(harness, restartResult{outcome: restartedOpen})
 	if err := restartAfterHang(errFake, restarter); err != errFake {
 		test.Errorf("got %v", err)

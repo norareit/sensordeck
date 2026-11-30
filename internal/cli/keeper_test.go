@@ -72,8 +72,8 @@ func colourTags(interval string) string {
 }
 
 // runKeeping gives a harness with the stand-in, the clock that waits for the keeper, and a stop after the waits.
-func runKeeping(lighting *fakeLighting, stopAfterWaits int) *harness {
-	harness := runWith(twoMetrics(), stopAfterWaits)
+func runKeeping(test testing.TB, lighting *fakeLighting, stopAfterWaits int) *harness {
+	harness := runWith(test, twoMetrics(), stopAfterWaits)
 	lighting.clock = harness.clock
 	harness.startSession = lighting.start
 	harness.clock.keeping = true
@@ -84,14 +84,14 @@ func startOfThe(lighting *fakeLighting) time.Time { return lighting.setups[0].at
 
 func TestRunKeepsTheControllerAwakeWithAnIntervalOfTenSeconds(test *testing.T) {
 	lighting := &fakeLighting{}
-	harness := runKeeping(lighting, 60) // run waits once a second for its ticks, so 60 waits are one minute
+	harness := runKeeping(test, lighting, 60) // run waits once a second for its ticks, so 60 waits are one minute
 	harness.run("run", "--config", writeConfig(test, colourTags("10s")))
 	checkTheKeepalive(test, lighting)
 }
 
 func TestRunKeepsTheControllerAwakeWhileTheScreenIsLost(test *testing.T) {
 	lighting := &fakeLighting{}
-	harness := runKeeping(lighting, 60) // one minute of waits of one second
+	harness := runKeeping(test, lighting, 60) // one minute of waits of one second
 	harness.transport.failWrites = []bool{false, true}
 	harness.transport.reopenErr = errFake
 	harness.run("run", "--config", writeConfig(test, colourTags("10s")))
@@ -116,7 +116,7 @@ func checkTheKeepalive(test *testing.T, lighting *fakeLighting) {
 
 func TestRunReadsTheControllerInEveryRoundAndSendsItsProbes(test *testing.T) {
 	lighting := &fakeLighting{}
-	harness := runKeeping(lighting, 30)
+	harness := runKeeping(test, lighting, 30)
 	harness.run("run", "--config", writeConfig(test, colourTags("100ms")))
 	if len(lighting.reads) != 30 {
 		test.Fatalf("%d readings", len(lighting.reads))
@@ -136,7 +136,7 @@ func TestRunReadsTheControllerInEveryRoundAndSendsItsProbes(test *testing.T) {
 
 func TestRunAsksForNoReadingWhenNoProbeIsMappedAndKeepsTheSession(test *testing.T) {
 	lighting := &fakeLighting{}
-	harness := runKeeping(lighting, 30) // 30 seconds of waits of one second
+	harness := runKeeping(test, lighting, 30) // 30 seconds of waits of one second
 	harness.run("run", "--config", writeConfig(test, "interval: 10s\ncommander_color: \"#ff0000\"\ntags:\n  cpu.temp: 1\n"))
 	if len(lighting.reads) != 30 {
 		test.Fatalf("%d readings", len(lighting.reads))
@@ -150,7 +150,7 @@ func TestRunAsksForNoReadingWhenNoProbeIsMappedAndKeepsTheSession(test *testing.
 
 func TestRunLeavesTheControllerOutAfterAFailedReading(test *testing.T) {
 	lighting := &fakeLighting{readErrors: []error{nil, nil, errFake}}
-	harness := runKeeping(lighting, 5)
+	harness := runKeeping(test, lighting, 5)
 	harness.run("run", "--config", writeConfig(test, colourTags("1s")))
 	reports := valueReports(harness)
 	whole := valueReport(smartmonitor.Value{Tag: 1, Value: 42}, smartmonitor.Value{Tag: 4, Value: 37}, smartmonitor.Value{Tag: 5, Value: 23})
@@ -173,7 +173,7 @@ func TestRunWaitsLongerAfterEachFailedSetup(test *testing.T) {
 	for position := range lighting.setupErrors {
 		lighting.setupErrors[position] = errFake
 	}
-	harness := runKeeping(lighting, 1000) // 1000 seconds of waits of one second
+	harness := runKeeping(test, lighting, 1000) // 1000 seconds of waits of one second
 	harness.run("run", "--config", writeConfig(test, colourTags("10s")))
 	var gaps []time.Duration
 	for position := 1; position < len(lighting.setups); position++ {
@@ -187,7 +187,7 @@ func TestRunWaitsLongerAfterEachFailedSetup(test *testing.T) {
 
 func TestRunSetsUpAgainTenSecondsAfterALostSessionAndLightsTheColourAgain(test *testing.T) {
 	lighting := &fakeLighting{setupErrors: []error{errFake, errFake, errFake}, readErrors: []error{errFake}}
-	harness := runKeeping(lighting, 100) // 100 seconds of waits of one second
+	harness := runKeeping(test, lighting, 100) // 100 seconds of waits of one second
 	harness.run("run", "--config", writeConfig(test, colourTags("10s")))
 	if len(lighting.setups) < 5 || len(lighting.reads) == 0 {
 		test.Fatalf("%d setups, %d readings", len(lighting.setups), len(lighting.reads))
@@ -204,7 +204,7 @@ func TestRunSetsUpAgainTenSecondsAfterALostSessionAndLightsTheColourAgain(test *
 
 func TestRunWritesTheLinesOfTheControllerOnceEach(test *testing.T) {
 	lighting := &fakeLighting{setupErrors: []error{errFake, errFake, errFake}, readErrors: []error{errFake}}
-	harness := runKeeping(lighting, 100) // 100 seconds of waits of one second
+	harness := runKeeping(test, lighting, 100) // 100 seconds of waits of one second
 	harness.run("run", "--config", writeConfig(test, colourTags("10s")))
 	want := "controller setup failed: fake failure\ncontroller lost: fake failure\ncontroller back\n"
 	if got := harness.stderr.String(); got != want {
@@ -214,7 +214,7 @@ func TestRunWritesTheLinesOfTheControllerOnceEach(test *testing.T) {
 
 func TestRunWritesNoLineWhenThereIsNoController(test *testing.T) {
 	lighting := &fakeLighting{setupErrors: []error{errNoController, errNoController, errNoController}}
-	harness := runKeeping(lighting, 100) // 100 seconds of waits of one second
+	harness := runKeeping(test, lighting, 100) // 100 seconds of waits of one second
 	harness.run("run", "--config", writeConfig(test, colourTags("10s")))
 	if got := harness.stderr.String(); got != "" || len(lighting.setups) < 4 {
 		test.Errorf("stderr %q after %d setups", got, len(lighting.setups))
@@ -223,7 +223,7 @@ func TestRunWritesNoLineWhenThereIsNoController(test *testing.T) {
 
 func TestRunEndsTheSessionWithOneTeardownOnAStop(test *testing.T) {
 	lighting := &fakeLighting{}
-	harness := runKeeping(lighting, 3)
+	harness := runKeeping(test, lighting, 3)
 	status := harness.run("run", "--config", writeConfig(test, colourTags("10s")))
 	if status != 0 || lighting.teardowns != 1 || !strings.HasSuffix(harness.stdout.String(), "stopped\n") {
 		test.Errorf("status %d, %d teardowns, stdout %q", status, lighting.teardowns, harness.stdout.String())
@@ -232,7 +232,7 @@ func TestRunEndsTheSessionWithOneTeardownOnAStop(test *testing.T) {
 
 func TestRunEndsTheSessionWithOneTeardownOnAFeedingError(test *testing.T) {
 	lighting := &fakeLighting{}
-	harness := runKeeping(lighting, 3)
+	harness := runKeeping(test, lighting, 3)
 	harness.clock.current = time.Date(2256, 1, 1, 0, 0, 0, 0, time.UTC)
 	status := harness.run("run", "--config", writeConfig(test, colourTags("10s")))
 	if status != 1 || lighting.teardowns != 1 {
@@ -243,7 +243,7 @@ func TestRunEndsTheSessionWithOneTeardownOnAFeedingError(test *testing.T) {
 func TestRunWithoutAColourMakesNoSetupAndReadsTheControllerOfTheSources(test *testing.T) {
 	lighting := &fakeLighting{}
 	controller := twoProbes()
-	harness := runKeeping(lighting, 3)
+	harness := runKeeping(test, lighting, 3)
 	harness.controller = controller
 	harness.clock.keeping = false
 	harness.run("run", "--config", writeConfig(test, controllerTags))
@@ -262,7 +262,7 @@ func TestRunWritesTheLineOfAConfigurationWriteAfterEachSetupThatMadeOneBeforeIts
 		setupErrors: []error{errFake, errFake},
 		notices:     []setupNotice{{configured: true}, {configured: true}, {configured: true}},
 	}
-	harness := runKeeping(lighting, 100) // 100 seconds of waits of one second
+	harness := runKeeping(test, lighting, 100) // 100 seconds of waits of one second
 	harness.run("run", "--config", writeConfig(test, colourTags("10s")))
 	want := configuredLine + "controller setup failed: fake failure\n" + configuredLine + configuredLine
 	if got := harness.stderr.String(); got != want || len(lighting.setups) != 3 {
@@ -272,7 +272,7 @@ func TestRunWritesTheLineOfAConfigurationWriteAfterEachSetupThatMadeOneBeforeIts
 
 func TestRunWritesNoLineOfThePortsWhenEverySetupGivesTheZeroNotice(test *testing.T) {
 	lighting := &fakeLighting{}
-	harness := runKeeping(lighting, 20)
+	harness := runKeeping(test, lighting, 20)
 	harness.run("run", "--config", writeConfig(test, colourTags("10s")))
 	if got := harness.stderr.String(); got != "" || len(lighting.setups) == 0 {
 		test.Errorf("stderr %q after %d setups", got, len(lighting.setups))
@@ -285,7 +285,7 @@ func TestRunWritesTheLineOfAnUnknownConfigurationOnceOverSeveralSetups(test *tes
 		setupErrors: []error{errFake}, readErrors: []error{errFake},
 		notices: []setupNotice{unknown, unknown, unknown},
 	}
-	harness := runKeeping(lighting, 100) // 100 seconds of waits of one second
+	harness := runKeeping(test, lighting, 100) // 100 seconds of waits of one second
 	harness.run("run", "--config", writeConfig(test, colourTags("10s")))
 	want := unknownLine + "controller setup failed: fake failure\ncontroller lost: fake failure\ncontroller back\n"
 	if got := harness.stderr.String(); got != want || len(lighting.setups) < 3 {

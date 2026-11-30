@@ -45,7 +45,7 @@ func themeConfig(test *testing.T, folder string) string {
 // runningTheme gives a harness with a screen that acknowledges every report, and a stop after the given number of waits.
 func runningTheme(test *testing.T, stopAfterWaits int) *harness {
 	test.Helper()
-	harness := runWith(twoMetrics(), stopAfterWaits)
+	harness := runWith(test, twoMetrics(), stopAfterWaits)
 	harness.transport.ackWhenEmpty = true
 	return harness
 }
@@ -233,7 +233,7 @@ func TestRunRefusesWhatItCannotStartWithAThemeBeforeOpeningTheScreen(test *testi
 		{"no compile", "theme: '" + missing + "'\n", "config file %s: theme: " + filepath.Join(missing, "theme.yaml") + ": cannot read the file: no such file or directory"},
 	}
 	for _, each := range cases {
-		harness := newHarness()
+		harness := newHarness(test)
 		path := writeConfig(test, each.content)
 		want := each.want
 		if strings.Contains(want, "%s") {
@@ -309,14 +309,14 @@ func TestRunRefusesAnAlarmNumberOfAMetricThatIsNotDefined(test *testing.T) {
 	theme := strings.Replace(alarmTheme, "cpu.temp, x: 4, y: 80", "water.temp, x: 4, y: 80", 1)
 	folder := writeThemeFolder(test, theme)
 	path := themeConfig(test, folder)
-	harness := newHarness()
+	harness := newHarness(test)
 	harness.expectFailure(test, "config file "+path+": theme: "+folder+": the metric \"water.temp\" is neither built in nor defined under metrics",
 		"run", "--config", path)
 }
 
 func TestRunWithTheKeyTagsSendsBothTagsOfAPair(test *testing.T) {
 	source := &fakeSource{names: []string{"cpu.temp"}, values: map[string]float64{"cpu.temp": 95}}
-	harness := runWith(source, 1)
+	harness := runWith(test, source, 1)
 	config := "tags:\n  cpu.temp: {alarms: [{above: 80, normal: 7, alarm: 2}]}\n"
 	if status := harness.run("run", "--config", writeConfig(test, config)); status != 0 {
 		test.Fatalf("status %d, stderr %q", status, harness.stderr.String())

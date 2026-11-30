@@ -17,7 +17,7 @@ func customTheme(metric string) string {
 func TestLoadConfigTakesATagForADefinedCustomMetric(test *testing.T) {
 	folder := writeThemeFolder(test, customTheme("water.temp"))
 	content := "metrics: {water.temp: {file: /sys/a}}\ntheme: '" + folder + "'\n"
-	loaded, err := newSession().loadConfig("/c/config.yaml", []byte(content))
+	loaded, err := newSession(test).loadConfig("/c/config.yaml", []byte(content))
 	if err != nil || len(loaded.settings.Mappings) != 1 || loaded.settings.Mappings[0].Name != "water.temp" {
 		test.Errorf("got %+v, %v", loaded.settings.Mappings, err)
 	}
@@ -25,7 +25,7 @@ func TestLoadConfigTakesATagForADefinedCustomMetric(test *testing.T) {
 
 func TestLoadConfigRefusesAThemeMetricThatIsNeitherBuiltInNorDefined(test *testing.T) {
 	folder := writeThemeFolder(test, customTheme("water.temp"))
-	_, err := newSession().loadConfig("/c/config.yaml", []byte("theme: '"+folder+"'\n"))
+	_, err := newSession(test).loadConfig("/c/config.yaml", []byte("theme: '"+folder+"'\n"))
 	want := "theme: " + folder + `: the metric "water.temp" is neither built in nor defined under metrics`
 	if err == nil || err.Error() != want {
 		test.Errorf("error %v, want %q", err, want)
@@ -36,7 +36,7 @@ func TestLoadConfigRefusesABarMetricThatIsNeitherBuiltInNorDefined(test *testing
 	theme := strings.Replace(compiledTheme, "  - {type: number, font: body, metric: cpu.temp, x: 4, y: 40}\n",
 		"  - {type: bar, metric: water.temp, x: 4, y: 40, width: 100, height: 8, color: \"#00ff00\"}\n", 1)
 	folder := writeThemeFolder(test, theme)
-	_, err := newSession().loadConfig("/c/config.yaml", []byte("theme: '"+folder+"'\n"))
+	_, err := newSession(test).loadConfig("/c/config.yaml", []byte("theme: '"+folder+"'\n"))
 	want := "theme: " + folder + `: the metric "water.temp" is neither built in nor defined under metrics`
 	if err == nil || err.Error() != want {
 		test.Errorf("error %v, want %q", err, want)
@@ -45,14 +45,14 @@ func TestLoadConfigRefusesABarMetricThatIsNeitherBuiltInNorDefined(test *testing
 
 func TestLoadConfigAllowsABuiltInMetricThatTheMachineLacks(test *testing.T) {
 	folder := writeThemeFolder(test, customTheme("nvme.9.temp"))
-	if _, err := newSession().loadConfig("/c/config.yaml", []byte("theme: '"+folder+"'\n")); err != nil {
+	if _, err := newSession(test).loadConfig("/c/config.yaml", []byte("theme: '"+folder+"'\n")); err != nil {
 		test.Error(err)
 	}
 }
 
 func TestRunRefusesAReloadWhoseThemeNamesAnUndefinedMetric(test *testing.T) {
 	folder := writeThemeFolder(test, customTheme("water.temp"))
-	harness := runWith(twoMetrics(), 3)
+	harness := runWith(test, twoMetrics(), 3)
 	path := writeConfig(test, "tags: {cpu.temp: 1}\n")
 	changeAtWait(harness, 1, 3, func() { rewrite(test, path, "theme: '"+folder+"'\n", 1) })
 	harness.run("run", "--config", path)
@@ -68,7 +68,7 @@ func TestRunRefusesAReloadWhoseThemeNamesAnUndefinedMetric(test *testing.T) {
 }
 
 func TestRunAppliesAReloadThatAddsACustomMetricAndItsDefinition(test *testing.T) {
-	harness := runWith(twoMetrics(), 3)
+	harness := runWith(test, twoMetrics(), 3)
 	value := writeConfig(test, "40\n")
 	path := writeConfig(test, "tags: {cpu.temp: 1}\n")
 	changeAtWait(harness, 1, 3, func() {
@@ -82,7 +82,7 @@ func TestRunAppliesAReloadThatAddsACustomMetricAndItsDefinition(test *testing.T)
 }
 
 func TestRunSendsAFileMetricThroughToValueAndSaysWhenItIsLostAndBack(test *testing.T) {
-	harness := runWith(twoMetrics(), 5)
+	harness := runWith(test, twoMetrics(), 5)
 	value := writeConfig(test, "51.5\n")
 	path := writeConfig(test, "metrics: {water.temp: {file: "+value+", scale: 1}}\ntags: {cpu.temp: 1, water.temp: 5}\n")
 	harness.onWait = func(count int) {
@@ -113,7 +113,7 @@ func TestRunSendsAFileMetricThroughToValueAndSaysWhenItIsLostAndBack(test *testi
 }
 
 func TestRunDoesNotWaitForACommandMetric(test *testing.T) {
-	harness := runWith(twoMetrics(), 2)
+	harness := runWith(test, twoMetrics(), 2)
 	path := writeConfig(test, "metrics: {slow.slow: {command: 'sleep 1; echo 9'}}\ntags: {cpu.temp: 1, slow.slow: 5}\n")
 	started := time.Now()
 	harness.run("run", "--config", path)

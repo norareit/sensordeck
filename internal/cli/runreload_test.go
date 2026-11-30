@@ -35,7 +35,7 @@ func changeAtWait(harness *harness, at, stopAfter int, change func()) {
 }
 
 func TestRunSendsTheNewMappingsFromTheRoundAfterTheChange(test *testing.T) {
-	harness := runWith(twoMetrics(), 3)
+	harness := runWith(test, twoMetrics(), 3)
 	path := writeConfig(test, "tags: {cpu.temp: 1}\n")
 	changeAtWait(harness, 1, 3, func() { rewrite(test, path, "tags: {cpu.clock: 2}\n", 1) })
 	harness.run("run", "--config", path)
@@ -50,7 +50,7 @@ func TestRunSendsTheNewMappingsFromTheRoundAfterTheChange(test *testing.T) {
 }
 
 func TestRunKeepsTheRunningMappingsForAConfigThatIsInvalidOrDeletedWithOneLineEach(test *testing.T) {
-	harness := runWith(twoMetrics(), 5)
+	harness := runWith(test, twoMetrics(), 5)
 	path := writeConfig(test, "tags: {cpu.temp: 1}\n")
 	harness.onWait = func(count int) {
 		switch count {
@@ -76,7 +76,7 @@ func TestRunKeepsTheRunningMappingsForAConfigThatIsInvalidOrDeletedWithOneLineEa
 }
 
 func TestRunDoesNotApplyTheKeysThatNeedARestartAndSaysSo(test *testing.T) {
-	harness := runWith(twoMetrics(), 4)
+	harness := runWith(test, twoMetrics(), 4)
 	path := writeConfig(test, "tags: {cpu.temp: 1}\n")
 	harness.onWait = func(count int) {
 		switch count {
@@ -219,7 +219,7 @@ func TestAReloadToAThemeUploadsItWithNoCacheDirectory(test *testing.T) {
 
 func TestAReloadThatMapsAProbeGetsItsValueFromTheKeeper(test *testing.T) {
 	lighting := &fakeLighting{}
-	harness := runKeeping(lighting, 4)
+	harness := runKeeping(test, lighting, 4)
 	path := writeConfig(test, "interval: 1s\ncommander_color: \"#ff0000\"\ntags: {cpu.temp: 1}\n")
 	changeAtWait(harness, 1, 4, func() { rewrite(test, path, colourTags("1s"), 1) })
 	harness.run("run", "--config", path)
