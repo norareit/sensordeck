@@ -41,7 +41,8 @@ draws is the panel's choice, and the file carries every mapped metric.
 
 "A round" is a round of `run` as the README describes it, once per `interval`. "The mapped metrics" of a round are the
 metrics of the plain entries and of the alarm pairs of the config that the round uses, after a reload when the file
-changed. "The readings file" is the file of R1.
+changed. "The readings file" is the file of R1. "The file is on" when the key `readings_file` of R13 is `true` or is
+not given in the config that `run` started with, and "off" when it is `false`.
 
 ### Where the file is
 
@@ -49,15 +50,16 @@ changed. "The readings file" is the file of R1.
   `%LocalAppData%\sensordeck\readings.json`, in the directory `sensordeck` of the cache directory of the user, as
   `os.UserCacheDir` gives it, where the log of the startup task and the lock files are
 - **R2** `run` creates the directory `sensordeck` of R1 when it does not exist, on Linux with mode `0700`
-- **R3** On Linux, when `XDG_RUNTIME_DIR` is not set, is empty or is not an absolute path, `run` writes no readings
-  file and writes this line to standard error once, at its start, and otherwise runs as it does today:
+- **R3** On Linux, when the file is on and `XDG_RUNTIME_DIR` is not set, is empty or is not an absolute path, `run`
+  writes no readings file and writes this line to standard error once, at its start, and otherwise runs as it does
+  today:
 
   `readings file: XDG_RUNTIME_DIR is not set to an absolute path, no readings file is written`
 
 ### When it is written
 
-- **R4** `run` writes the readings file in every round that reads the sensors, after the reading, with the readings of
-  that round. It writes it whether or not the values were then written to the screen successfully
+- **R4** While the file is on, `run` writes the readings file in every round that reads the sensors, after the reading,
+  with the readings of that round. It writes it whether or not the values were then written to the screen successfully
 - **R5** A round that reads no sensors, while the screen is lost or hung, or before or during an upload of the theme,
   does not write the file, which keeps its content of the last round that wrote it. The clock ticks between the rounds
   do not write it
@@ -130,20 +132,50 @@ the whitespace is not part of the format:
 }
 ```
 
+### Turning it off
+
+- **R13** The config file of `run` takes the key `readings_file`, a YAML boolean, `true` or `false` or another
+  spelling YAML 1.2 gives a boolean such as `True`, which is `true` without the key. A config file whose
+  `readings_file` is another value, such as `no`, `0` or a string, is refused as an invalid config, with this text
+  after the prefix that names the file:
+
+  `readings_file: "<value>" is not true or false`
+
+  `<value>` is the value as the file writes it, quoted as the other keys quote a value they refuse. The texts of an
+  unknown key at the top of the config and of a config that is not a mapping name `readings_file` among the keys, in
+  alphabetical order with the others
+- **R14** While the file is off, `run` creates no directory of R2, writes no readings file and no line of R3 or R8,
+  and leaves a readings file that exists from an earlier `run` as it is. It drives the screen as it does with the file
+  on
+- **R15** A reload does not apply a change of `readings_file`. When a reload gives a config whose `readings_file`, as
+  R13 reads it with its default, differs from that of the config `run` runs with, `run` writes the line it writes for a
+  change of `interval`, with `readings_file` as the key:
+
+  `config file <path>: readings_file changed, restart run to apply it`
+
+  and goes on with the value it runs with. Where a reload changes several of the keys that need a restart, the line of
+  `readings_file` comes after those of `interval`, `commander_interval`, `commander_color` and
+  `librehardwaremonitor_url`
+- **R16** `sensordeck sensors` and every other command that reads the config file accept the key, and only `run` acts
+  on it
+
 ### The documents
 
-- **R13** The README has a section on the readings file that says: that `run` writes it in every round that reads the
+- **R17** The README has a section on the readings file that says: that `run` writes it in every round that reads the
   sensors, in addition to driving the screen, so another program can show the same readings without reading the
   sensors again; its path on Linux and on Windows, and what happens without `XDG_RUNTIME_DIR` (R3); that it is
   replaced whole at each write (R6); its members as R9 and R10 give them, with an example; that a reader tells stale
   data by comparing `time` with the current time and `interval_ms`, since the file is not written while the screen is
   lost or the theme uploads and is left in place when `run` ends (R5, R7); that the probes of the Commander Core XT are
   those of the controller's last reading (R11); the lines of R8; and that two `run` processes, each driving a screen,
-  write the same file. The list of features at the top of the README names the readings file
+  write the same file. It also says that the key `readings_file: false` turns the file off, as R13 and R14 give it,
+  and that a change of it needs a restart. The places of the README that list the keys a reload does not apply, in the
+  section on the config and in those of the service on Linux and the task on Windows, name `readings_file` too. The
+  list of features at the top of the README names the readings file
 
 ### Tests
 
-- **R14** Unit tests cover:
+- **R18** Unit tests cover:
     - the document of a round, built from the mapped metrics, the readings, the units, the alarm pairs, the time and
       the interval: a metric with a reading, one with none, a reading that is not finite, a custom metric with and
       without `unit`, a metric with no pair, one with a pair of `above`, of `below` and of both, one with two pairs,
@@ -152,14 +184,20 @@ the whitespace is not part of the format:
     - the path of R1 and the case of R3: `XDG_RUNTIME_DIR` set, unset, empty and relative on Linux, and the cache
       directory on Windows
     - the replacement of R6, and the lines of R8 once per streak and at the first write that succeeds after it
-- **R15** End-to-end tests run `run` against the fake screen with `XDG_RUNTIME_DIR` set to a directory of the test:
+    - the key of R13: given as `true`, as `false`, not given, and refused as `no`, as `0` and as a string, with the text
+      of R13; and the texts of an unknown key and of a config that is not a mapping, naming `readings_file`
+    - that a file that is off writes nothing and no line (R14), and the line of R15 for a change of `readings_file` in
+      either direction, alone and after the line of another key that changed
+- **R19** End-to-end tests run `run` against the fake screen with `XDG_RUNTIME_DIR` set to a directory of the test:
     - with a config that maps a metric of the fake tree and one that the fake tree does not have, and an alarm pair:
       the readings file appears, is valid JSON with the members of R9 and R10, gives the readable metric its value and
       unit and the other one `null`, and its `time` advances from one round to a later one
     - with `XDG_RUNTIME_DIR` unset: `run` writes the line of R3, writes no readings file and sends values to the screen
-- **R16** No test of the suite writes into the runtime directory or the cache directory of the user who runs it: every
+    - with `readings_file: false` and `XDG_RUNTIME_DIR` set to a directory of the test: `run` sends values to the
+      screen, writes no line about the readings file, and leaves the directory without a `sensordeck` directory
+- **R20** No test of the suite writes into the runtime directory or the cache directory of the user who runs it: every
   test that runs `run` gives it a directory of the test
-- **R17** The five commands of the suite in `AGENTS.md` succeed
+- **R21** The five commands of the suite in `AGENTS.md` succeed
 
 ## Decisions
 
@@ -188,10 +226,13 @@ the whitespace is not part of the format:
   the lock files of unit 0029, so the readings file goes there too, and the same reader code finds it under one name
   on both systems. The cost is a write to disk in each round, of about 1.5 KiB and the metadata of a rename, which next
   to the log of the task and the life of a drive is small. This is open question 1 of the approval
-- **D6 On by default, with no key.** The file costs a small write per round, is private to the user, and does nothing
-  when nobody reads it, so a key to turn it on would be one more step for the one use it has, and a key to turn it off
-  answers no need anyone has stated. A key to turn it off is item 1 of "Beyond the request". This is open question 2 of
-  the approval
+- **D6 On by default, with a key to turn it off (R13 to R16).** The file costs a small write per round, is private to
+  the user, and does nothing when nobody reads it, so a key to turn it on would be one more step for the one use it
+  has. The human took item 1 of "Beyond the request", a key to turn it off, so that a user who reads no file, and on
+  Windows one who wants no write to disk in each round, has no cost of D1 or D5. The key is a boolean and not a path,
+  because a second path is item 4 and not taken. The value is a YAML boolean and nothing else, as `true` and `false`,
+  because YAML 1.2 reads a word such as `no` as a string, and accepting it as false by a rule of
+  our own would be one more rule to document for no need. This is open question 2 of the approval
 - **D7 Written only in a round that reads (R5).** The sensors are read by the rounds that drive the screen, and only
   when the screen is ready. Writing the file in the other rounds would need a reading of its own, which is a change to
   how `run` reads and is not what the request asks. A reader sees the file go stale while the screen is lost, by its
@@ -225,6 +266,14 @@ the whitespace is not part of the format:
 - **D15 The checks outside the sandbox are the human's.** That the file is written by the service on the human's
   machine, and every behaviour on Windows, the path and the replacement with a reader holding the file included, are
   checked by the human. The automated loop does not wait for them
+- **D16 A change of `readings_file` needs a restart (R15).** Applying it on a reload would mean starting and stopping
+  the writes, and the lines of R3 and R8, in the middle of a run, with tests of each direction, for a key that is set
+  once. `run` already treats `interval`, `commander_interval`, `commander_color` and `librehardwaremonitor_url` this
+  way, with a line that says a restart applies it, and the key joins them with the same line, last in the order so the
+  existing lines keep their order
+- **D17 Turning the file off leaves an old file in place (R14).** A file left by an earlier `run` is stale by its
+  `time`, which a reader judges anyway (D13). Removing it at the start of a `run` with the file off would be a write by
+  a `run` told not to write, and on Linux the runtime directory is emptied at the end of the user's last session
 
 ## Non-goals
 
@@ -240,10 +289,8 @@ the whitespace is not part of the format:
 
 ## Beyond the request
 
-1. A key `readings_file: false` in the config file that turns the file off. It is a key of the config, its validation,
-   its line on a reload that a restart applies it, a test and a sentence in the README. Without it, the file is
-   written for every user of `run` whether they read it or not, at the cost of D1, and on Windows a write to disk in
-   each round
+1. Taken by the human, as R13 to R16 and D6, D16 and D17: a key `readings_file: false` in the config file that turns
+   the file off
 2. Reading the sensors and writing the file in the rounds in which the screen is lost or hung or the theme uploads. It
    changes the structure of the round, so that reading no longer depends on the screen, with the controller and the
    custom metrics read in those rounds too, and tests of each state. Without it, the panel shows stale data while the
@@ -263,6 +310,7 @@ decision named before the approval.
 
 1. On Windows, is the file to be written to `%LocalAppData%\sensordeck\readings.json` on disk in each round (D5, the
    spec's answer), or is Windows left out of this unit, with no readings file there, until a panel on Windows is wanted?
-2. Is the file on by default with no key (D6, the spec's answer), or does it need a key to turn it on?
+2. Is the file on by default, with the key `readings_file: false` to turn it off (D6, the spec's answer), or off by
+   default, with `readings_file: true` to turn it on?
 3. Is the file to be written only in the rounds that read the sensors, and so not while the screen is lost or the theme
    uploads (D7, the spec's answer), or is item 2 of "Beyond the request" taken?

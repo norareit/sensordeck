@@ -14,5 +14,9 @@ timestamp: 2026-11-30T16:14:02Z
   metrics, their units, the alarm pairs of the config and the rounding the screen is sent. The spec answers three
   points that it lists as open questions for the approval: the place on Windows, the file being on with no key, and no
   writes while the screen is lost. The status is `draft`
+- 2026-11-30T16:26:32Z [Claude Code, anthropic/claude-opus-5-5] as the specifier, took item 1 of "Beyond the request"
+  into the spec at the request of the human: the key `readings_file` of the config turns the file off. It adds R13 to
+  R16, a unit test and an end-to-end test of the key and a sentence of the README, the decisions D16 and D17, and
+  changes D6 and open question 2; the requirements that followed are renumbered R17 to R21. The status is `draft`
 
 ## Amendments
