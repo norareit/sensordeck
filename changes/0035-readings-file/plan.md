@@ -251,9 +251,9 @@ The design decisions the spec leaves to the plan:
 
 ### 7. The README (R17)
 
-- [ ] In the list of features at the top of `README.md`, add a line that `run` also writes its readings to a JSON file
+- [x] In the list of features at the top of `README.md`, add a line that `run` also writes its readings to a JSON file
   that other programs can show
-- [ ] Add a section `## The readings file`, after `## The Corsair iCUE Commander Core XT` and before
+- [x] Add a section `## The readings file`, after `## The Corsair iCUE Commander Core XT` and before
   `## Running as a service`, that says each point of R17: written in every round that reads the sensors, besides
   driving the screen, so that another program shows the same readings without reading the sensors again; the path on
   Linux, `$XDG_RUNTIME_DIR/sensordeck/readings.json`, and on Windows, `%LocalAppData%\sensordeck\readings.json`, and
@@ -263,10 +263,10 @@ The design decisions the spec leaves to the plan:
   Core XT as of the last reading of the controller; the two lines of R8; that two `run` processes write the same
   file; and that `readings_file: false` turns it off, writes nothing and leaves an old file in place, and that a
   change of it needs a restart
-- [ ] Add `readings_file` to the keys a reload does not apply in "Showing sensor values on the screen", and to the
+- [x] Add `readings_file` to the keys a reload does not apply in "Showing sensor values on the screen", and to the
   keys that need a restart in "Running as a service", in "Linux" and in "Windows"
-- [ ] Check that every point of R17 is in the README, and that the text has no em dash
-- [ ] Commit: `feature-0035 Document the readings file`
+- [x] Check that every point of R17 is in the README, and that the text has no em dash
+- [x] Commit: `feature-0035 Document the readings file`
 
 ## Verification
 
@@ -289,4 +289,4 @@ The design decisions the spec leaves to the plan:
 - [x] `feature-0035 Read the key readings_file and build and write the readings document`
 - [x] `feature-0035 Write the readings file in each round of run that reads the sensors`
 - [x] `feature-0035 Test the readings file end to end`
-- [ ] `feature-0035 Document the readings file`
+- [x] `feature-0035 Document the readings file`

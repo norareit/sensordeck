@@ -12,6 +12,8 @@ shows its temperature in red](docs/screen-photo.png)
 * Uses themes that are plain folders (a `theme.yaml`, images and any TTF font), which you can preview as a PNG without
   the screen
 * Runs in the background: as a systemd user service on Linux, as a startup task at logon on Windows
+* Writes the readings it sends to the screen to a JSON file too, so another program can show them without reading the
+  sensors again
 * Is a single executable, with no driver and no vendor software to install
 
 | | Linux | Windows |
@@ -336,7 +338,7 @@ it writes one line that says to install the current rule, and unplugging the scr
 `run` reads the config file again when its modification time or its size changes, at the start of a round, so an edit
 or `sensordeck theme use` takes effect within a round, with no restart. A reload applies the theme, the tags and the
 `metrics`. A change
-of `interval`, `commander_interval`, `commander_color` or `librehardwaremonitor_url` is not applied: `run` writes a line to standard error that
+of `interval`, `commander_interval`, `commander_color`, `librehardwaremonitor_url` or `readings_file` is not applied: `run` writes a line to standard error that
 says a restart applies it, and keeps the value it runs with. A file that cannot be read, is not valid or names a theme
 that does not compile is not applied: `run` writes one line to standard error and goes on with the config it has. An
 upload that has begun is not interrupted by Ctrl+C or SIGTERM: `run` ends after the upload ended.
@@ -641,6 +643,89 @@ to its hidraw node:
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1b1c", ATTRS{idProduct}=="0c2a", MODE="0660", TAG+="uaccess"
 ```
 
+## The readings file
+
+In every round that reads the sensors, `sensordeck run` also writes what it read to a JSON file, besides sending the
+values to the screen. Another program, such as a panel of a desktop app, can show the same readings from it without
+reading the sensors a second time.
+
+The file is `$XDG_RUNTIME_DIR/sensordeck/readings.json` on Linux, which is private to the user and held in memory, and
+`%LocalAppData%\sensordeck\readings.json` on Windows, beside the log of the startup task. `run` creates the directory
+`sensordeck` when it does not exist, on Linux with mode `0700`. systemd sets `XDG_RUNTIME_DIR` for the service, and a
+login shell has it. When it is not set to an absolute path, as under `sudo` or cron, `run` writes no readings file, drives
+the screen as usual and writes this line to standard error once, at its start:
+
+```
+readings file: XDG_RUNTIME_DIR is not set to an absolute path, no readings file is written
+```
+
+Each write replaces the file whole: `run` writes the document into `readings.json.tmp` in the same directory and renames
+it over `readings.json`, so a reader that opens the file at any moment gets either the previous document or the new one,
+complete.
+
+The file is one JSON object with four members:
+
+* `version`, the number `1`. It is raised by a change that removes a member, renames one or changes what one means, and
+  not by one that adds a member, so a reader ignores the members it does not know
+* `time`, the moment the round started, in UTC with three digits of fractional seconds
+* `interval_ms`, the interval of the rounds of `run`, in milliseconds
+* `metrics`, one member for each metric the config maps, named by the metric, including a metric that has no reading in
+  the round
+
+Each metric has four members:
+
+* `value`, the reading as `run` read it, not rounded, or `null` when the metric has no reading in the round or the
+  reading is not a finite number
+* `unit`, the unit of the table of metrics above, or for a [custom metric](#custom-metrics) its key `unit`, and the empty
+  string without it
+* `thresholds`, one object for each alarm pair of the metric, in the order of its normal tags, with `above`, `below` or
+  both, and the empty list for a metric with no pair
+* `alarm`, `true` when the value as it is sent to the screen, rounded and clamped, is past one of the thresholds, which
+  is when the screen shows the metric in its alarm colour, and `false` otherwise
+
+An example with `minimal-dark-probes`, with the second probe unreadable and the GPU past its threshold:
+
+```json
+{
+  "version": 1,
+  "time": "2026-11-30T14:03:07.120Z",
+  "interval_ms": 1000,
+  "metrics": {
+    "commander.1.temp": {"value": 41.2, "unit": "°C", "thresholds": [{"above": 60}], "alarm": false},
+    "commander.2.temp": {"value": null, "unit": "°C", "thresholds": [{"above": 35}], "alarm": false},
+    "cpu.temp": {"value": 63.75, "unit": "°C", "thresholds": [{"above": 90}], "alarm": false},
+    "cpu.util": {"value": 12.4, "unit": "%", "thresholds": [], "alarm": false},
+    "gpu.mem.used": {"value": 2315, "unit": "MiB", "thresholds": [], "alarm": false},
+    "gpu.temp": {"value": 86, "unit": "°C", "thresholds": [{"above": 85}], "alarm": true},
+    "gpu.util": {"value": 97, "unit": "%", "thresholds": [], "alarm": false},
+    "net.down": {"value": 182.6, "unit": "KiB/s", "thresholds": [], "alarm": false},
+    "net.up": {"value": 14.1, "unit": "KiB/s", "thresholds": [], "alarm": false},
+    "nvme.2.temp": {"value": 44.85, "unit": "°C", "thresholds": [{"above": 70}], "alarm": false},
+    "ram.used": {"value": 21.8, "unit": "GiB", "thresholds": [], "alarm": false},
+    "ram.util": {"value": 34.1, "unit": "%", "thresholds": [], "alarm": false}
+  }
+}
+```
+
+The file is not written while the screen is lost or hung, nor before and during an upload of the theme, such as the
+first 10 seconds or so after a start, and it is left in place when `run` ends. A reader tells stale data by comparing
+`time` with the current time: a document much older than `interval_ms` is no longer being renewed.
+
+The probes of the Commander Core XT in the file are those of the last reading of the controller, as on the screen: without
+`commander_color` they may be up to `commander_interval` old.
+
+A write that fails, as when the directory cannot be created or the disk is full, does not stop `run` and does not change
+what it sends to the screen. At the first failure of a streak `run` writes `readings file <path>: <error>` to standard
+error, and nothing more while the failures last, and at the first write that succeeds after them
+`readings file <path>: written again`.
+
+Two `run` processes on one machine, each driving a screen, write the same file, and the one that wrote last wins.
+
+The key `readings_file: false` in the config file turns the file off: `run` then creates no directory, writes no file and
+none of the lines above, leaves a file of an earlier `run` in place, and drives the screen as usual. The key is a YAML
+boolean, `true` or `false`, and is `true` without it; another value, such as `no`, `0` or a string, makes the config
+invalid. A change of it needs a restart of `run`, as for `interval`.
+
 ## Running as a service
 
 sensordeck runs `run` as a systemd user service on Linux and as a startup task of the Task Scheduler on Windows. Set the
@@ -676,8 +761,8 @@ The log is the journal of the user: `journalctl --user -u sensordeck`, with `-f`
 Each start of the service, at the login, at boot with lingering, and at each restart after an error, uploads the theme of
 the config, so the values appear about 10 seconds after the start and the screen reboots once.
 `sensordeck theme use` and edits of the config file reach the running service within a round, by the reload of `run`,
-and a new theme is uploaded then. A change of `interval`, `commander_interval` or `commander_color` needs
-`systemctl --user restart sensordeck.service`.
+and a new theme is uploaded then. A change of `interval`, `commander_interval`, `commander_color` or `readings_file`
+needs `systemctl --user restart sensordeck.service`.
 
 The service is restarted 10 seconds after it ended with an error, as when no screen was found at its start, and there is
 no limit to the number of restarts. A stop with `systemctl --user stop sensordeck.service` leaves the screen with its
@@ -727,8 +812,8 @@ error, each with the local time in front, since a task has no console to write t
 most 1 MiB each, `run.log` and the older `run.log.1`.
 
 Running `sensordeck service install` again stops the running `run`, replaces the task and starts it again. That is how to
-apply a moved or replaced executable, another `--config`, or a change of `interval`, `commander_interval` or
-`commander_color`. The starts of the task are at each logon, by
+apply a moved or replaced executable, another `--config`, or a change of `interval`, `commander_interval`,
+`commander_color` or `readings_file`. The starts of the task are at each logon, by
 `sensordeck service install`, by `schtasks /Run /TN sensordeck`, and each new try of a failed start that `run` makes
 every 10 seconds, as below. Each start uploads the theme of the config, so the values appear about 10 seconds after the
 start and the screen reboots once. `sensordeck theme use` and edits of the config file reach the running `run` within a round, by the reload of `run`, and a new theme is uploaded
