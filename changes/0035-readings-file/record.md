@@ -44,5 +44,11 @@ timestamp: 2026-11-30T16:14:02Z
   and `go vet ./...`, `gofmt -l .`, `GOOS=windows GOARCH=amd64 go build ./...` and `GOOS=windows GOARCH=amd64 go vet
   ./...` reported nothing. `npm run check-changes` passed. The last item of the verification of `plan.md`, the checks of
   D15 on the human's machine and on Windows, is left unticked for the human. The status is `in-progress`
+- 2026-11-30T16:47:49Z [OpenCode, openai/gpt-6.1-sol] as the reviewer, performed a full review of
+  `0035-readings-file` at `355e50ee184c6523af359ad256524d6b2f90ee63`, against merge base
+  `4c9a52ffd2d2d5f1ba075989c3ed092f5a3d5281`. Returned C1; the complete review is in
+  `.reviews/0035-readings-file/review-20261130T164749Z.md`. Independently ran the five suite commands, an uncached
+  `go test -count=1 ./...`, `npm run check-changes` and the diff whitespace check; all passed. The service on the
+  human's machine and actual Windows behavior of D15 could not be verified. The status remains `in-progress`
 
 ## Amendments
