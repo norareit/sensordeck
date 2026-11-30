@@ -231,10 +231,10 @@ The design decisions the spec leaves to the plan:
 
 ### 6. The end-to-end tests (R19, R20)
 
-- [ ] In `e2e/main_test.go`, make `environmentOf` drop `XDG_RUNTIME_DIR` from `os.Environ()` and add
+- [x] In `e2e/main_test.go`, make `environmentOf` drop `XDG_RUNTIME_DIR` from `os.Environ()` and add
   `XDG_RUNTIME_DIR=<test.TempDir()>` beside `XDG_CACHE_HOME` and `XDG_CONFIG_HOME`, and update its comment; add
   `startWithEnvironment` and `startWithout` as the approach gives them, and make `start` call the first (R20)
-- [ ] Write `e2e/readings_test.go`, with the fake screen and the tree of `runningTree`, no `nvidia-smi` on the `PATH`,
+- [x] Write `e2e/readings_test.go`, with the fake screen and the tree of `runningTree`, no `nvidia-smi` on the `PATH`,
   and `XDG_RUNTIME_DIR` given as a directory of the test (R19):
     - a config of `interval: 100ms` with `tags` mapping `cpu.temp` with a pair `{normal: 4, alarm: 5, above: 40}`,
       `cpu.clock: 2` and `gpu.temp: 3`: wait until `<dir>/sensordeck/readings.json` exists, decode it into a
@@ -247,7 +247,7 @@ The design decisions the spec leaves to the plan:
       fallback wrote it
     - with `readings_file: false`: a value report reaches the screen, standard error holds no line beginning with
       `readings file`, and the directory given as `XDG_RUNTIME_DIR` has no `sensordeck`
-- [ ] Run the five commands of the suite. Commit: `feature-0035 Test the readings file end to end`
+- [x] Run the five commands of the suite. Commit: `feature-0035 Test the readings file end to end`
 
 ### 7. The README (R17)
 
@@ -288,5 +288,5 @@ The design decisions the spec leaves to the plan:
 - [x] `feature-0035 Give the harness of the command line its test`
 - [x] `feature-0035 Read the key readings_file and build and write the readings document`
 - [x] `feature-0035 Write the readings file in each round of run that reads the sensors`
-- [ ] `feature-0035 Test the readings file end to end`
+- [x] `feature-0035 Test the readings file end to end`
 - [ ] `feature-0035 Document the readings file`

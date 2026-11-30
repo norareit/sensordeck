@@ -10,6 +10,8 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -59,14 +61,21 @@ func run(test *testing.T, fake *fakescreen.Fake, args ...string) result {
 // they override what the process inherits. The cache directory is one of the test, so that no run writes into the
 // cache of the user, and a test that runs several processes on one cache gives its own. The config directory is a
 // temporary one for the same reason: sensors reads the config file at the default place, and must not read the one of the
-// user who runs the suite.
+// user who runs the suite. The runtime directory is one of the test too, so that no run writes its readings file into
+// that of the user; the one the process inherits is dropped, so that a test that removes the variable removes it all.
 func environmentOf(test *testing.T, fake *fakescreen.Fake, environment []string) []string {
 	test.Helper()
-	return append(append(os.Environ(),
+	return append(append(without(os.Environ(), "XDG_RUNTIME_DIR"),
 		"SENSORDECK_SYSFS_ROOT="+fake.SysfsRoot,
 		"SENSORDECK_DEV_ROOT="+fake.DevRoot,
 		"XDG_CACHE_HOME="+test.TempDir(),
-		"XDG_CONFIG_HOME="+test.TempDir()), environment...)
+		"XDG_CONFIG_HOME="+test.TempDir(),
+		"XDG_RUNTIME_DIR="+test.TempDir()), environment...)
+}
+
+// without gives the variables with every entry of the name left out.
+func without(variables []string, name string) []string {
+	return slices.DeleteFunc(slices.Clone(variables), func(variable string) bool { return strings.HasPrefix(variable, name+"=") })
 }
 
 // runWith is run with more environment variables, and waits for the end of the executable.
@@ -112,9 +121,21 @@ type process struct {
 // start starts the executable and does not wait for it. A cleanup kills it when the test ends and it still runs.
 func start(test *testing.T, fake *fakescreen.Fake, environment []string, args ...string) *process {
 	test.Helper()
+	return startWithEnvironment(test, args, environmentOf(test, fake, environment))
+}
+
+// startWithout is start with every entry of the named variable left out of the environment.
+func startWithout(test *testing.T, fake *fakescreen.Fake, name string, environment []string, args ...string) *process {
+	test.Helper()
+	return startWithEnvironment(test, args, without(environmentOf(test, fake, environment), name))
+}
+
+// startWithEnvironment starts the executable with exactly the variables.
+func startWithEnvironment(test *testing.T, args, variables []string) *process {
+	test.Helper()
 	running := &process{test: test, args: args, done: make(chan error, 1)}
 	running.command = exec.Command(executable, args...)
-	running.command.Env = environmentOf(test, fake, environment)
+	running.command.Env = variables
 	running.command.Stdout, running.command.Stderr = &running.stdout, &running.stderr
 	if err := running.command.Start(); err != nil {
 		test.Fatalf("starting %v: %v", args, err)
