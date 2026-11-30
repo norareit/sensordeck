@@ -83,5 +83,13 @@ timestamp: 2026-11-30T16:14:02Z
   platform vet commands, gofmt, the Windows build, the change check and the delta whitespace check; all passed. The
   historical temporary old-tree test run and the service and Windows checks of D15 were not independently verified.
   The status remains `in-progress`
+- 2026-11-30T17:19:48Z [Claude Code, anthropic/claude-opus-5-5] ran the check of D15 on the human's machine at the
+  request of the human: built `feature-0035-readings-file` at `2ca891b` into the executable of the systemd user service
+  and restarted the service. After the upload of the theme the service wrote `/run/user/1000/sensordeck/readings.json`,
+  mode `0600` in a directory of mode `0700`, with `version` 1, `interval_ms` 1000, the twelve metrics of R12 with their
+  units and thresholds and a value each, and a `time` that advanced by one second in each of three readings. The item of
+  the verification of `plan.md` is ticked for that check. The human decided not to check the behaviour on Windows, the
+  path, the replacement and a reader holding the file open, so that part of the item is removed and those checks of D15
+  are not done. The status is `in-progress`
 
 ## Amendments

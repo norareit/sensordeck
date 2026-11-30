@@ -279,8 +279,7 @@ The design decisions the spec leaves to the plan:
 - [x] Each requirement R1 to R21 traces to a task above: R1 (4, 5), R2 (4), R3 (4, 5, 6), R4 (5), R5 (5), R6 (4),
   R7 (5), R8 (4), R9 (3), R10 (3), R11 (3, 5), R12 (3), R13 (2), R14 (5, 6), R15 (5), R16 (2), R17 (7), R18 (2 to 5),
   R19 (6), R20 (1, 5, 6), R21 (verification)
-- [ ] The checks of D15 are the human's: the file written by the service on the human's machine, and on Windows the
-  path, the replacement, and a reader holding the file open
+- [x] The check of D15 on the human's machine: the file written by the service
 
 ## Commit Points
 
