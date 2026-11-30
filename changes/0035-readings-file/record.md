@@ -25,6 +25,24 @@ timestamp: 2026-11-30T16:14:02Z
   not name the case of a cache directory that cannot be found on Windows, which happens only when `%LocalAppData%` is
   not defined. The plan reads it as a write that fails under R8, with `<path>` the name R1 gives,
   `%LocalAppData%\sensordeck\readings.json`, and changes no requirement. The status is `approved`
-- 2026-11-30T16:37:46Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, began the work. The status is `in-progress`
+- 2026-11-30T16:37:46Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, began the work. The status is
+  `in-progress`
+- 2026-11-30T16:45:25Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, built tasks 1 to 7 of the plan in
+  its five commits. Work beyond the letter of the plan: the two tests of `internal/config` that compare a whole `Config`
+  expect `ReadingsFile` true, its default; besides `runWith`, the helpers `newSession`, `runKeeping` and
+  `runWithController` take the test, by the rule of task 1; `e2e/main_test.go` has a helper `without`, shared by
+  `environmentOf` and `startWithout`; and `internal/cli/runreadings_test.go` has a test of `run` on Windows with no
+  cache directory, which writes the line of R8 once with `%LocalAppData%\sensordeck\readings.json`. The last item of
+  task 5 needed no change: every test of `internal/cli` that runs `run` on `windows` already sets `cacheDir`. The status
+  is `in-progress`
+- 2026-11-30T16:45:25Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, recorded how the tests were seen
+  to fail. The unit tests of tasks 2 to 5 were written before their code and failed to build without it; the test of R16
+  was also run against the old `config.go` and failed on the text of an unknown key. The end-to-end tests of task 6 were
+  written after the code of task 5 and were not seen failing. The status is `in-progress`
+- 2026-11-30T16:45:25Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, ran the five commands of the suite
+  in `AGENTS.md` on `de79987` and on the tree that adds this entry: `go test ./...` passed, end-to-end tests included,
+  and `go vet ./...`, `gofmt -l .`, `GOOS=windows GOARCH=amd64 go build ./...` and `GOOS=windows GOARCH=amd64 go vet
+  ./...` reported nothing. `npm run check-changes` passed. The last item of the verification of `plan.md`, the checks of
+  D15 on the human's machine and on Windows, is left unticked for the human. The status is `in-progress`
 
 ## Amendments
