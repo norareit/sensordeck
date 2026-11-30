@@ -133,22 +133,22 @@ The design decisions the spec leaves to the plan:
 
 ### 2. The key `readings_file` (R13, R16)
 
-- [ ] Add tests, failing, to `internal/config/config_test.go`: `Parse` of a config with `readings_file: true`, with
+- [x] Add tests, failing, to `internal/config/config_test.go`: `Parse` of a config with `readings_file: true`, with
   `readings_file: True` and without the key gives `ReadingsFile` true, and with `readings_file: false` gives false;
   `readings_file: no`, `readings_file: 0` and `readings_file: "true"` are refused with
   `readings_file: "no" is not true or false`, `readings_file: "0" is not true or false` and
   `readings_file: "true" is not true or false`; and the four texts of `TestParseErrors` that list the keys list
   `commander_color, commander_interval, interval, librehardwaremonitor_url, metrics, readings_file, tags and theme`
   (R13)
-- [ ] In `internal/config/config.go`, add `ReadingsFile bool` to `Config` with its comment, the case
+- [x] In `internal/config/config.go`, add `ReadingsFile bool` to `Config` with its comment, the case
   `readings_file` to `Parse`, `parseReadingsFile` as the approach gives it, called after `parseMonitorURL`, and
   `readings_file` between `metrics` and `tags` in the text of an unknown key and in `errNotAMapping` (R13)
-- [ ] Add a test to `internal/cli/sensors_test.go`: `sensordeck sensors --config` with a config file holding
+- [x] Add a test to `internal/cli/sensors_test.go`: `sensordeck sensors --config` with a config file holding
   `readings_file: false` lists the readings as it does without the key (R16)
 
 ### 3. The document of a round (R9, R10, R11, R12)
 
-- [ ] Write `internal/cli/readingsdocument_test.go` with tests, failing, of `newReadingsDocument` (R18):
+- [x] Write `internal/cli/readingsdocument_test.go` with tests, failing, of `newReadingsDocument` (R18):
     - with mappings of `cpu.temp`, `cpu.clock` and `gpu.temp`, readings of the first two only, a `start` of
       `2026-11-30T15:03:07.12+01:00` and an interval of 1 second: `Version` 1, `Time` `2026-11-30T14:03:07.120Z`,
       `IntervalMS` 1000, three members, `cpu.temp` with its value and `°C`, `cpu.clock` with `MHz`, `gpu.temp` with a
@@ -166,17 +166,17 @@ The design decisions the spec leaves to the plan:
     - R12: `loadConfig` of `theme: minimal-dark-probes`, with the session of `runconfig_test.go`, and no readings
       give exactly the twelve members of R12, and the `thresholds` of the five temperatures that R12 gives, and the
       other seven `[]`
-- [ ] Add `internal/cli/readingsdocument.go` with the types, `newReadingsDocument`, its unit and alarm rules as the
+- [x] Add `internal/cli/readingsdocument.go` with the types, `newReadingsDocument`, its unit and alarm rules as the
   approach gives them, reusing `config.Threshold.Alarm` and `sensors.ToValue` (R9, R10)
 
 ### 4. The place and the writing of the file (R1, R2, R3, R6, R8)
 
-- [ ] Write `internal/cli/readingsfile_test.go` with tests, failing, of `readingsFilePath` (R18): on `linux` with
+- [x] Write `internal/cli/readingsfile_test.go` with tests, failing, of `readingsFilePath` (R18): on `linux` with
   `/run/user/1000` it gives `/run/user/1000/sensordeck/readings.json` and does not call the cache directory; with
   `""` and with `run/user/1000` it gives `errNoRuntimeDirectory`; on `windows` with a cache directory `C:/cache` it
   gives `filepath.Join("C:/cache", "sensordeck", "readings.json")` whatever the runtime directory, and with a cache
   directory that fails it gives that error
-- [ ] Write `internal/cli/readingsfile_linux_test.go` with tests, failing, of `readingsFile.write`, in a temporary
+- [x] Write `internal/cli/readingsfile_linux_test.go` with tests, failing, of `readingsFile.write`, in a temporary
   directory (R18):
     - the first write creates `sensordeck` with mode `0700` and `readings.json` holding the marshalled document, and
       leaves no `readings.json.tmp` (R2, R6)
@@ -186,9 +186,9 @@ The design decisions the spec leaves to the plan:
       `readings file <path>: not a directory` and nothing more; after its removal a write writes
       `readings file <path>: written again`, and a further write writes nothing (R8)
     - a writer with `unavailable` set writes `readings file <path>: <error>` once over two writes and creates nothing
-- [ ] Add `internal/cli/readingsfile.go` with `readingsFilePath`, `errNoRuntimeDirectory`, the line of R3 as a
+- [x] Add `internal/cli/readingsfile.go` with `readingsFilePath`, `errNoRuntimeDirectory`, the line of R3 as a
   constant, `readingsFile` and `write` as the approach gives them (R1, R2, R6, R8)
-- [ ] Run the five commands of the suite. Commit: `feature-0035 Read the key readings_file and build and write the
+- [x] Run the five commands of the suite. Commit: `feature-0035 Read the key readings_file and build and write the
   readings document`
 
 ### 5. `run` writes the file (R3, R4, R5, R7, R11, R14, R15)
@@ -286,7 +286,7 @@ The design decisions the spec leaves to the plan:
 
 - [x] `feature-0035 Write the plan`
 - [x] `feature-0035 Give the harness of the command line its test`
-- [ ] `feature-0035 Read the key readings_file and build and write the readings document`
+- [x] `feature-0035 Read the key readings_file and build and write the readings document`
 - [ ] `feature-0035 Write the readings file in each round of run that reads the sensors`
 - [ ] `feature-0035 Test the readings file end to end`
 - [ ] `feature-0035 Document the readings file`

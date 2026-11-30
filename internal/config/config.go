@@ -56,6 +56,8 @@ type Config struct {
 	Mappings                []Mapping   // ordered by tag, ascending; empty with a theme, whose tags the compiler assigns
 	Alarms                  []AlarmPair // ordered by normal tag, ascending; empty with a theme, whose tags the compiler assigns
 	Metrics                 []Metric    // the custom metrics, in the order of the file; empty without the key metrics
+	// ReadingsFile is the key readings_file, true when the file does not give it. Only run acts on it.
+	ReadingsFile bool
 }
 
 // IsMetric tells whether a name is a built-in metric or one defined under metrics.
@@ -86,7 +88,7 @@ func Parse(content []byte) (Config, error) {
 	if err != nil {
 		return Config{}, err
 	}
-	var themeNode, tagsNode, metricsNode, intervalNode, commanderIntervalNode, commanderColourNode, monitorURLNode *yaml.Node
+	var themeNode, tagsNode, metricsNode, intervalNode, commanderIntervalNode, commanderColourNode, monitorURLNode, readingsFileNode *yaml.Node
 	for position := 0; position+1 < len(root.Content); position += 2 {
 		key, value := root.Content[position], root.Content[position+1]
 		switch key.Value {
@@ -104,8 +106,10 @@ func Parse(content []byte) (Config, error) {
 			commanderColourNode = value
 		case "librehardwaremonitor_url":
 			monitorURLNode = value
+		case "readings_file":
+			readingsFileNode = value
 		default:
-			return Config{}, fmt.Errorf("unknown key %q, the keys are commander_color, commander_interval, interval, librehardwaremonitor_url, metrics, tags and theme", key.Value)
+			return Config{}, fmt.Errorf("unknown key %q, the keys are commander_color, commander_interval, interval, librehardwaremonitor_url, metrics, readings_file, tags and theme", key.Value)
 		}
 	}
 	metrics, err := parseMetrics(metricsNode)
@@ -135,11 +139,15 @@ func Parse(content []byte) (Config, error) {
 	if err != nil {
 		return Config{}, err
 	}
+	readingsFile, err := parseReadingsFile(readingsFileNode)
+	if err != nil {
+		return Config{}, err
+	}
 	return Config{Interval: interval, CommanderInterval: commanderInterval, CommanderColour: colour, Theme: theme,
-		LibreHardwareMonitorURL: monitorURL, Mappings: mappings, Alarms: alarms, Metrics: metrics}, nil
+		LibreHardwareMonitorURL: monitorURL, Mappings: mappings, Alarms: alarms, Metrics: metrics, ReadingsFile: readingsFile}, nil
 }
 
-var errNotAMapping = errors.New("want a mapping with the keys commander_color, commander_interval, interval, librehardwaremonitor_url, metrics, tags and theme")
+var errNotAMapping = errors.New("want a mapping with the keys commander_color, commander_interval, interval, librehardwaremonitor_url, metrics, readings_file, tags and theme")
 
 // rootMapping gives the mapping of the file, and refuses a key that is given twice. The parser reports that only when
 // a mapping is decoded into a map.
@@ -293,6 +301,19 @@ func parseMonitorURL(node *yaml.Node) (*url.URL, error) {
 		return nil, notAURL
 	}
 	return address, nil
+}
+
+// parseReadingsFile gives true when the file does not give the key. Only a YAML boolean is taken: a word such as no is a
+// string to YAML 1.2, and so is a quoted true.
+func parseReadingsFile(node *yaml.Node) (bool, error) {
+	if node == nil {
+		return true, nil
+	}
+	var value bool
+	if node.Kind != yaml.ScalarNode || node.ShortTag() != "!!bool" || node.Decode(&value) != nil {
+		return false, fmt.Errorf("readings_file: %q is not true or false", node.Value)
+	}
+	return value, nil
 }
 
 // parseCommanderColour gives nil when the file does not give the key. An unquoted # starts a comment in YAML, so the

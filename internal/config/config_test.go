@@ -12,7 +12,7 @@ func TestParseTheExample(test *testing.T) {
 	if err != nil {
 		test.Fatal(err)
 	}
-	want := Config{Interval: time.Second, LibreHardwareMonitorURL: DefaultMonitorURL(), Mappings: []Mapping{{"cpu.temp", 1}, {"cpu.clock", 2}}}
+	want := Config{Interval: time.Second, LibreHardwareMonitorURL: DefaultMonitorURL(), Mappings: []Mapping{{"cpu.temp", 1}, {"cpu.clock", 2}}, ReadingsFile: true}
 	if !reflect.DeepEqual(got, want) {
 		test.Errorf("got %+v", got)
 	}
@@ -61,10 +61,10 @@ func monitorURLProblem(text string) string {
 
 func TestParseErrors(test *testing.T) {
 	cases := []struct{ name, content, want string }{
-		{"empty", "", "want a mapping with the keys commander_color, commander_interval, interval, librehardwaremonitor_url, metrics, tags and theme"},
-		{"comment", "# nothing\n", "want a mapping with the keys commander_color, commander_interval, interval, librehardwaremonitor_url, metrics, tags and theme"},
-		{"list", "- tags\n", "want a mapping with the keys commander_color, commander_interval, interval, librehardwaremonitor_url, metrics, tags and theme"},
-		{"unknown key", "colour: red\ntags: {cpu.temp: 1}\n", `unknown key "colour", the keys are commander_color, commander_interval, interval, librehardwaremonitor_url, metrics, tags and theme`},
+		{"empty", "", "want a mapping with the keys commander_color, commander_interval, interval, librehardwaremonitor_url, metrics, readings_file, tags and theme"},
+		{"comment", "# nothing\n", "want a mapping with the keys commander_color, commander_interval, interval, librehardwaremonitor_url, metrics, readings_file, tags and theme"},
+		{"list", "- tags\n", "want a mapping with the keys commander_color, commander_interval, interval, librehardwaremonitor_url, metrics, readings_file, tags and theme"},
+		{"unknown key", "colour: red\ntags: {cpu.temp: 1}\n", `unknown key "colour", the keys are commander_color, commander_interval, interval, librehardwaremonitor_url, metrics, readings_file, tags and theme`},
 		{"neither theme nor tags", "interval: 1s\n", "one of theme and tags is needed"},
 		{"theme and tags", "theme: minimal-dark\ntags: {cpu.temp: 1}\n", "theme and tags cannot both be given, the theme gives the tags"},
 		{"theme and tags without value", "theme: minimal-dark\ntags:\n", "theme and tags cannot both be given, the theme gives the tags"},
@@ -124,6 +124,9 @@ func TestParseErrors(test *testing.T) {
 		{"url ftp", "librehardwaremonitor_url: ftp://host/\ntags: {cpu.temp: 1}\n", monitorURLProblem("ftp://host/")},
 		{"url without host", "librehardwaremonitor_url: http:///data.json\ntags: {cpu.temp: 1}\n", monitorURLProblem("http:///data.json")},
 		{"url with a port only", "librehardwaremonitor_url: http://:8085/data.json\ntags: {cpu.temp: 1}\n", monitorURLProblem("http://:8085/data.json")},
+		{"readings file no", "readings_file: no\ntags: {cpu.temp: 1}\n", `readings_file: "no" is not true or false`},
+		{"readings file zero", "readings_file: 0\ntags: {cpu.temp: 1}\n", `readings_file: "0" is not true or false`},
+		{"readings file string", "readings_file: \"true\"\ntags: {cpu.temp: 1}\n", `readings_file: "true" is not true or false`},
 		{"colour and commander interval", "commander_color: \"#00c8ff\"\ncommander_interval: 1m\ntags: {cpu.temp: 1}\n", "commander_interval: cannot be used with commander_color, which reads the controller in every round"},
 	}
 	for _, each := range cases {
@@ -216,7 +219,7 @@ func TestDecodeColour(test *testing.T) {
 
 func TestParseThemeAlone(test *testing.T) {
 	got, err := Parse([]byte("interval: 2s\ntheme: ./my theme\n"))
-	want := Config{Interval: 2 * time.Second, Theme: "./my theme", LibreHardwareMonitorURL: DefaultMonitorURL()}
+	want := Config{Interval: 2 * time.Second, Theme: "./my theme", LibreHardwareMonitorURL: DefaultMonitorURL(), ReadingsFile: true}
 	if err != nil || !reflect.DeepEqual(got, want) {
 		test.Errorf("got %+v, %v", got, err)
 	}
@@ -252,5 +255,23 @@ func TestParseMonitorURLs(test *testing.T) {
 	password, _ := address.User.Password()
 	if address.User.Username() != "user" || password != "secret" || address.Port() != "9000" || address.Path != "/data.json" || address.RawQuery != "a=b" {
 		test.Errorf("got %v", address)
+	}
+}
+
+func TestParseReadingsFile(test *testing.T) {
+	cases := []struct {
+		content string
+		want    bool
+	}{
+		{"readings_file: true\ntags: {cpu.temp: 1}\n", true},
+		{"readings_file: True\ntags: {cpu.temp: 1}\n", true},
+		{"tags: {cpu.temp: 1}\n", true},
+		{"readings_file: false\ntags: {cpu.temp: 1}\n", false},
+	}
+	for _, each := range cases {
+		got, err := Parse([]byte(each.content))
+		if err != nil || got.ReadingsFile != each.want {
+			test.Errorf("%q: ReadingsFile %v, %v, want %v", each.content, got.ReadingsFile, err, each.want)
+		}
 	}
 }

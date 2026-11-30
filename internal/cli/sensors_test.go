@@ -167,3 +167,18 @@ func TestSensorsWritesReadingsGivenOutOfOrderInTheOrderOfTheTable(test *testing.
 		test.Errorf("stdout %q", got)
 	}
 }
+
+func TestSensorsTakesAConfigWithTheKeyOfTheReadingsFile(test *testing.T) {
+	harness := newHarness(test)
+	harness.sources = []sensors.Source{twoMetrics()}
+	path := writeConfig(test, "readings_file: false\ntags: {cpu.temp: 1}\n")
+	if status := harness.run("sensors", "--config", path); status != 0 {
+		test.Fatalf("status %d, stderr %q", status, harness.stderr.String())
+	}
+	if want := "cpu.temp\t42.0\t°C\ncpu.clock\t1234.4\tMHz\n"; harness.stdout.String() != want {
+		test.Errorf("stdout %q, want %q", harness.stdout.String(), want)
+	}
+	if harness.stderr.Len() != 0 {
+		test.Errorf("stderr %q", harness.stderr.String())
+	}
+}
