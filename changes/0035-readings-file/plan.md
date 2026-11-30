@@ -193,9 +193,9 @@ The design decisions the spec leaves to the plan:
 
 ### 5. `run` writes the file (R3, R4, R5, R7, R11, R14, R15)
 
-- [ ] Add the field `runtimeDir string` to the harness, set to `test.TempDir()` by `newHarness`, and give it as
+- [x] Add the field `runtimeDir string` to the harness, set to `test.TempDir()` by `newHarness`, and give it as
   `runtimeDirectory` in the environment of `harness.run`
-- [ ] Write `internal/cli/runreadings_test.go` with tests, failing, through the harness and `twoTags` (R18):
+- [x] Write `internal/cli/runreadings_test.go` with tests, failing, through the harness and `twoTags` (R18):
     - `run` with `twoMetrics()` for two rounds leaves `<runtimeDir>/sensordeck/readings.json` with `cpu.temp` 42 and
       `cpu.clock` 1234.4, `interval_ms` 1000 and the `time` of the second round, writes nothing on standard error,
       and sends the values as without the file (R4, R7)
@@ -210,23 +210,23 @@ The design decisions the spec leaves to the plan:
     - with `commander.1.temp` mapped through `tags` and the controller of the harness giving 30, changed to 50 after
       the first round: the file of the second round, which reads no controller within `commander_interval`, gives
       30, the value the screen is sent in that round (R11)
-- [ ] Add tests, failing, to `internal/cli/runconfig_test.go`: `restartKeys` of `ReadingsFile` true to false and false
+- [x] Add tests, failing, to `internal/cli/runconfig_test.go`: `restartKeys` of `ReadingsFile` true to false and false
   to true gives `[readings_file]`, and with `Interval` changed too gives `[interval readings_file]` (R15)
-- [ ] Add a test, failing, to `internal/cli/runreload_test.go`: a reload of a config that adds `readings_file: false`
+- [x] Add a test, failing, to `internal/cli/runreload_test.go`: a reload of a config that adds `readings_file: false`
   writes `config file <path>: readings_file changed, restart run to apply it` and the file is still written in the
   next round; and extend the test of all the keys so that the line of `readings_file` comes after the four others
   (R15)
-- [ ] Add `runtimeDirectory func() string` to `environment` in `internal/cli/main.go` and fill it in `Main` with
+- [x] Add `runtimeDirectory func() string` to `environment` in `internal/cli/main.go` and fill it in `Main` with
   `os.Getenv("XDG_RUNTIME_DIR")`. Add `newReadingsFile` to `internal/cli/readingsfile.go`, with the case of a cache
   directory that fails on Windows as the approach gives it (R1, R3, R14)
-- [ ] In `internal/cli/run.go`, add `readings *readingsFile` to `feeder` and set it in `serveRun` after the line
+- [x] In `internal/cli/run.go`, add `readings *readingsFile` to `feeder` and set it in `serveRun` after the line
   `running:`; make `feeder.read` give the readings by name; in `feeder.round`, write the document of the readings when
   `feeding.readings` is not nil, and then send `smartmonitor.EncodeUnits(roundUnits(feeding.config, readings))`.
   Update the comments of `feeder`, `read` and `round` (R4, R5, R11)
-- [ ] In `internal/cli/runconfig.go`, add `readings_file` last in `restartKeys` and in its comment (R15)
-- [ ] Where a test of `internal/cli` runs `run` with the harness on `windows` and no `cacheDir`, give it
+- [x] In `internal/cli/runconfig.go`, add `readings_file` last in `restartKeys` and in its comment (R15)
+- [x] Where a test of `internal/cli` runs `run` with the harness on `windows` and no `cacheDir`, give it
   `test.TempDir()` as `cacheDir`, so that its standard error is not changed by the line of R8 (R20)
-- [ ] Run the five commands of the suite. Commit: `feature-0035 Write the readings file in each round of run that
+- [x] Run the five commands of the suite. Commit: `feature-0035 Write the readings file in each round of run that
   reads the sensors`
 
 ### 6. The end-to-end tests (R19, R20)
@@ -287,6 +287,6 @@ The design decisions the spec leaves to the plan:
 - [x] `feature-0035 Write the plan`
 - [x] `feature-0035 Give the harness of the command line its test`
 - [x] `feature-0035 Read the key readings_file and build and write the readings document`
-- [ ] `feature-0035 Write the readings file in each round of run that reads the sensors`
+- [x] `feature-0035 Write the readings file in each round of run that reads the sensors`
 - [ ] `feature-0035 Test the readings file end to end`
 - [ ] `feature-0035 Document the readings file`

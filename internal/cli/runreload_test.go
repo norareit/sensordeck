@@ -2,6 +2,7 @@ package cli
 
 import (
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -85,7 +86,7 @@ func TestRunDoesNotApplyTheKeysThatNeedARestartAndSaysSo(test *testing.T) {
 		case 2:
 			rewrite(test, path, "commander_color: \"#ff0000\"\ntags: {cpu.clock: 2}\n", 2)
 		case 3:
-			rewrite(test, path, "librehardwaremonitor_url: http://localhost:9000/data.json\ntags: {cpu.clock: 2}\n", 3)
+			rewrite(test, path, "librehardwaremonitor_url: http://localhost:9000/data.json\nreadings_file: false\ntags: {cpu.clock: 2}\n", 3)
 		case 4:
 			harness.cancelStop()
 		}
@@ -93,7 +94,8 @@ func TestRunDoesNotApplyTheKeysThatNeedARestartAndSaysSo(test *testing.T) {
 	harness.run("run", "--config", path)
 	prefix := "config file " + path + ": "
 	want := prefix + "interval changed, restart run to apply it\n" + prefix + "commander_interval changed, restart run to apply it\n" +
-		prefix + "commander_color changed, restart run to apply it\n" + prefix + "librehardwaremonitor_url changed, restart run to apply it\n"
+		prefix + "commander_color changed, restart run to apply it\n" + prefix + "librehardwaremonitor_url changed, restart run to apply it\n" +
+		prefix + "readings_file changed, restart run to apply it\n"
 	if harness.stderr.String() != want {
 		test.Errorf("stderr %q", harness.stderr.String())
 	}
@@ -230,5 +232,24 @@ func TestAReloadThatMapsAProbeGetsItsValueFromTheKeeper(test *testing.T) {
 	}
 	if harness.stderr.Len() != 0 {
 		test.Errorf("stderr %q", harness.stderr.String())
+	}
+}
+
+func TestRunKeepsWritingTheReadingsFileAfterAReloadThatTurnsItOff(test *testing.T) {
+	harness := runWith(test, twoMetrics(), 2)
+	path := writeConfig(test, twoTags)
+	readings := filepath.Join(harness.runtimeDir, "sensordeck", "readings.json")
+	changeAtWait(harness, 1, 2, func() {
+		rewrite(test, path, "readings_file: false\n"+twoTags, 1)
+		if err := os.Remove(readings); err != nil {
+			test.Fatal(err)
+		}
+	})
+	harness.run("run", "--config", path)
+	if want := "config file " + path + ": readings_file changed, restart run to apply it\n"; harness.stderr.String() != want {
+		test.Errorf("stderr %q", harness.stderr.String())
+	}
+	if _, err := os.Stat(readings); err != nil {
+		test.Errorf("the round after the reload wrote no readings file: %v", err)
 	}
 }

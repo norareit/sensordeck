@@ -34,6 +34,7 @@ type harness struct {
 	configDirErr      error
 	cacheDir          string // what userCacheDir gives
 	cacheDirErr       error
+	runtimeDir        string          // what the environment gives as XDG_RUNTIME_DIR, a directory of the test unless a test sets it
 	stopped           context.Context // ends when cancelStop is called, which is what a signal does in the real command
 	cancelStop        context.CancelFunc
 	waits             []time.Duration
@@ -84,6 +85,8 @@ func newHarness(test testing.TB) *harness {
 		cacheDirErr: errors.New("no cache directory in this test"),
 		system:      "linux",
 		stopEvent:   &fakeStopEvent{channel: make(chan struct{})},
+		// No test writes into the runtime directory of the user either.
+		runtimeDir: test.TempDir(),
 	}
 }
 
@@ -118,6 +121,7 @@ func (harness *harness) run(args ...string) int {
 			harness.cacheDirCalls++
 			return harness.cacheDir, harness.cacheDirErr
 		},
+		runtimeDirectory: func() string { return harness.runtimeDir },
 		newSources: func(sysfsRoot, devRoot, procRoot string) (sourceSet, error) {
 			if sysfsRoot != "/sysroot" || devRoot != "/devroot" || procRoot != "/procroot" {
 				return sourceSet{}, errors.New("the roots were not passed on")

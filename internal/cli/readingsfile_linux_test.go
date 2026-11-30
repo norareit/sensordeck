@@ -2,7 +2,6 @@ package cli
 
 import (
 	"bytes"
-	"encoding/json"
 	"errors"
 	"os"
 	"path/filepath"
@@ -18,19 +17,6 @@ func newTestReadingsFile(test *testing.T) (*readingsFile, *bytes.Buffer) {
 
 func documentAt(time string) readingsDocument {
 	return readingsDocument{Version: 1, Time: time, IntervalMS: 1000, Metrics: map[string]metricReading{}}
-}
-
-func readDocument(test *testing.T, path string) readingsDocument {
-	test.Helper()
-	data, err := os.ReadFile(path)
-	if err != nil {
-		test.Fatal(err)
-	}
-	var document readingsDocument
-	if err := json.Unmarshal(data, &document); err != nil {
-		test.Fatalf("%s: %v", data, err)
-	}
-	return document
 }
 
 func TestReadingsFileWriteCreatesThePrivateDirectoryAndLeavesNoTemporaryFile(test *testing.T) {

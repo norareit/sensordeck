@@ -39,7 +39,9 @@ type environment struct {
 	openTransport func(sysfsRoot, devRoot, procRoot, device string) (transport, screenRestarter, error)
 	userConfigDir func() (string, error)
 	userCacheDir  func() (string, error)
-	newSources    func(sysfsRoot, devRoot, procRoot string) (sourceSet, error)
+	// runtimeDirectory gives XDG_RUNTIME_DIR, empty when it is unset.
+	runtimeDirectory func() string
+	newSources       func(sysfsRoot, devRoot, procRoot string) (sourceSet, error)
 	// notifyStop gives a context that ends at SIGINT or SIGTERM. Only run and the reading of sensors call it, so that
 	// the other commands keep the default handling of Ctrl+C.
 	notifyStop func(parent context.Context) (context.Context, context.CancelFunc)
@@ -98,18 +100,19 @@ const (
 func Main(linked string) int {
 	info, ok := debug.ReadBuildInfo()
 	return run(os.Args[1:], environment{
-		stdout:        os.Stdout,
-		stderr:        os.Stderr,
-		sysfsRoot:     valueOrDefault(os.Getenv(sysfsRootVariable), defaultSysfsRoot),
-		devRoot:       valueOrDefault(os.Getenv(devRootVariable), defaultDevRoot),
-		procRoot:      valueOrDefault(os.Getenv(procRootVariable), defaultProcRoot),
-		now:           time.Now,
-		sleep:         time.Sleep,
-		listScreens:   listScreens,
-		openTransport: openTransport,
-		userConfigDir: os.UserConfigDir,
-		userCacheDir:  os.UserCacheDir,
-		newSources:    newSources,
+		stdout:           os.Stdout,
+		stderr:           os.Stderr,
+		sysfsRoot:        valueOrDefault(os.Getenv(sysfsRootVariable), defaultSysfsRoot),
+		devRoot:          valueOrDefault(os.Getenv(devRootVariable), defaultDevRoot),
+		procRoot:         valueOrDefault(os.Getenv(procRootVariable), defaultProcRoot),
+		now:              time.Now,
+		sleep:            time.Sleep,
+		listScreens:      listScreens,
+		openTransport:    openTransport,
+		userConfigDir:    os.UserConfigDir,
+		userCacheDir:     os.UserCacheDir,
+		runtimeDirectory: func() string { return os.Getenv("XDG_RUNTIME_DIR") },
+		newSources:       newSources,
 		notifyStop: func(parent context.Context) (context.Context, context.CancelFunc) {
 			return signal.NotifyContext(parent, os.Interrupt, syscall.SIGTERM)
 		},

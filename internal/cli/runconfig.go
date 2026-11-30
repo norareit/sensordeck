@@ -78,7 +78,7 @@ func (current *session) compileConfigTheme(configPath, value string) (themecompi
 }
 
 // restartKeys gives the keys that changed and that a reload does not apply, in the order interval,
-// commander_interval, commander_color, librehardwaremonitor_url.
+// commander_interval, commander_color, librehardwaremonitor_url, readings_file.
 func restartKeys(running, reloaded config.Config) []string {
 	var keys []string
 	if running.Interval != reloaded.Interval {
@@ -92,6 +92,9 @@ func restartKeys(running, reloaded config.Config) []string {
 	}
 	if monitorURLText(running) != monitorURLText(reloaded) {
 		keys = append(keys, "librehardwaremonitor_url")
+	}
+	if running.ReadingsFile != reloaded.ReadingsFile {
+		keys = append(keys, "readings_file")
 	}
 	return keys
 }

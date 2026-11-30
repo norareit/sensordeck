@@ -7,11 +7,16 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+
+	"github.com/norareit/sensordeck/internal/config"
 )
 
 const (
 	readingsDirectoryName = "sensordeck"
 	readingsFileName      = "readings.json"
+	// windowsReadingsPath is the path of the file in the line of a failed write on Windows when the cache directory
+	// cannot be found, which happens only when %LocalAppData% is not defined.
+	windowsReadingsPath = `%LocalAppData%\sensordeck\readings.json`
 	// noRuntimeDirectoryLine is written once at the start of run on Linux, when the file is on and has no place.
 	noRuntimeDirectoryLine = "readings file: XDG_RUNTIME_DIR is not set to an absolute path, no readings file is written"
 )
@@ -86,4 +91,22 @@ func readingsError(err error) error {
 		return linkError.Err
 	}
 	return innerError(err)
+}
+
+// newReadingsFile gives the writer of the readings file of a run with the settings it started with, or nil when the
+// file is off or, on Linux, has no place, which it says on standard error. On Windows a cache directory that cannot be
+// found makes every write fail, with the line of a failed write.
+func (current *session) newReadingsFile(settings config.Config) *readingsFile {
+	if !settings.ReadingsFile {
+		return nil
+	}
+	path, err := readingsFilePath(current.env.system, current.env.runtimeDirectory(), current.env.userCacheDir)
+	switch {
+	case errors.Is(err, errNoRuntimeDirectory):
+		_, _ = fmt.Fprintln(current.env.stderr, noRuntimeDirectoryLine)
+		return nil
+	case err != nil:
+		return &readingsFile{path: windowsReadingsPath, unavailable: err, stderr: current.env.stderr}
+	}
+	return &readingsFile{path: path, stderr: current.env.stderr}
 }

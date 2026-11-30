@@ -108,8 +108,12 @@ func TestRestartKeys(test *testing.T) {
 		{"url the same", config.Config{Interval: time.Second, LibreHardwareMonitorURL: monitorURL("http://localhost:9000/data.json")},
 			config.Config{Interval: time.Second, LibreHardwareMonitorURL: monitorURL("http://localhost:9000/data.json")}, nil},
 		{"all", base, config.Config{Interval: 3 * time.Second, CommanderInterval: time.Minute, CommanderColour: colour,
-			LibreHardwareMonitorURL: monitorURL("http://localhost:9000/data.json")},
-			[]string{"interval", "commander_interval", "commander_color", "librehardwaremonitor_url"}},
+			LibreHardwareMonitorURL: monitorURL("http://localhost:9000/data.json"), ReadingsFile: true},
+			[]string{"interval", "commander_interval", "commander_color", "librehardwaremonitor_url", "readings_file"}},
+		{"readings file off", config.Config{Interval: time.Second, ReadingsFile: true}, base, []string{"readings_file"}},
+		{"readings file on", base, config.Config{Interval: time.Second, ReadingsFile: true}, []string{"readings_file"}},
+		{"interval and readings file", config.Config{Interval: time.Second, ReadingsFile: true}, config.Config{Interval: 2 * time.Second},
+			[]string{"interval", "readings_file"}},
 	}
 	for _, each := range cases {
 		if got := restartKeys(each.running, each.loaded); !reflect.DeepEqual(got, each.want) {

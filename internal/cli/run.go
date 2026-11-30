@@ -101,6 +101,7 @@ func (current *session) serveRun(stop context.Context, prepared preparedRun, ope
 		now:        current.env.now,
 		wait:       current.env.wait,
 		stderr:     current.env.stderr,
+		readings:   current.newReadingsFile(settings),
 	}
 	observed.written = feeding.writeSucceeded
 	endKeeping := func() {}
@@ -215,7 +216,8 @@ type hangState struct {
 // at the first round of the hang and at most once a minute after, with its lines written once in the hang. Without commander_color it reads the controller at most once per period and sends the kept
 // readings of its last reading in the other rounds. With it the controller is read through the keeper, which holds a
 // session of the controller, and a round with a probe mapped asks it for a reading of its own. The holder keeps the
-// theme of the config on the screen, and the watcher gives the config again when its file changed.
+// theme of the config on the screen, and the watcher gives the config again when its file changed. Each round that reads
+// writes its readings to the readings file, unless it is nil.
 type feeder struct {
 	transport  transport
 	others     []sensors.Source
@@ -235,6 +237,7 @@ type feeder struct {
 	// restartInterval apart.
 	lastRestart time.Time
 	hang        hangState
+	readings    *readingsFile // made once at the start; a reload does not change it
 }
 
 // probesMapped tells whether a metric of the controller is mapped now. The keeper asks it from the goroutine of the
@@ -276,7 +279,8 @@ func (feeding *feeder) feed(stop context.Context) error {
 	return nil
 }
 
-// round does one round, which started at start.
+// round does one round, which started at start. A round that reads the sensors writes the readings file before it
+// sends the values, so that a failed value report does not keep the readings of the round from the file.
 func (feeding *feeder) round(stop context.Context, start time.Time) error {
 	feeding.reload()
 	if feeding.lost && !feeding.reopen(stop) {
@@ -293,7 +297,11 @@ func (feeding *feeder) round(stop context.Context, start time.Time) error {
 	if written, err := feeding.writeClockWhenDue(stop, start); !written || err != nil {
 		return err
 	}
-	for _, report := range smartmonitor.EncodeUnits(feeding.read(stop, start)) {
+	readings := feeding.read(stop, start)
+	if feeding.readings != nil {
+		feeding.readings.write(newReadingsDocument(feeding.config, readings, start))
+	}
+	for _, report := range smartmonitor.EncodeUnits(roundUnits(feeding.config, readings)) {
 		if !feeding.write(stop, report) {
 			return nil
 		}
@@ -451,10 +459,9 @@ func (feeding *feeder) reload() {
 	feeding.holder.setTheme(reloaded.theme)
 }
 
-// read gives the units of the mapped metrics that have a value, in the order of their lowest tags. The other sources are
-// read now. The controller gives the readings of its last reading, which is made when the period has passed since the
+// read gives the readings of the mapped metrics that have a value, by name. The other sources are read now. The controller gives the readings of its last reading, which is made when the period has passed since the
 // start of the round that made the one before.
-func (feeding *feeder) read(stop context.Context, start time.Time) [][]smartmonitor.Value {
+func (feeding *feeder) read(stop context.Context, start time.Time) map[string]float64 {
 	names := feeding.config.MetricNames()
 	wanted := func(name string) bool { return slices.Contains(names, name) }
 	readings := make(map[string]float64, len(names))
@@ -464,7 +471,7 @@ func (feeding *feeder) read(stop context.Context, start time.Time) [][]smartmoni
 	for _, reading := range feeding.controller.readings(stop, start, wanted) {
 		readings[reading.Name] = reading.Value
 	}
-	return roundUnits(feeding.config, readings)
+	return readings
 }
 
 // writeClock sets the clock of the screen to the current time. It tells whether the report was written.
