@@ -68,5 +68,13 @@ timestamp: 2026-11-30T16:14:02Z
   full test suite, both platform vet commands, gofmt, the Windows build, the change check and the delta whitespace
   check; all passed. The historical temporary old-tree test run and the service and Windows checks of D15 were not
   independently verified. The status remains `in-progress`
+- 2026-11-30T16:53:30Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, took the delta review of `5a9efcf`
+  (`.reviews/0035-readings-file/review-20261130T165145Z.md`), which returned C1 again as non-blocking and no new
+  finding. Its correction was accepted by the definition of the orchestrator, which accepts from round 2 the findings
+  the implementer agrees with, and not by a decision of the human. The implementer agrees: the rule to write a test
+  before its code is in the role files of the implementer and the planner, not in `process.md` or the standards, so C1
+  meets neither case of a blocking finding and an exception is no longer a condition of `implemented`. The order of the
+  end-to-end tests stays as recorded above, with the run that saw them fail. Nothing in the code, the tests, the spec or
+  the plan changed. The item of the checks of D15 in `plan.md` stays unticked for the human. The status is `in-progress`
 
 ## Amendments
