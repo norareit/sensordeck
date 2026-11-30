@@ -1,6 +1,6 @@
 ---
 kind: feature
-status: approved
+status: in-progress
 timestamp: 2026-11-30T16:14:02Z
 ---
 
@@ -25,5 +25,6 @@ timestamp: 2026-11-30T16:14:02Z
   not name the case of a cache directory that cannot be found on Windows, which happens only when `%LocalAppData%` is
   not defined. The plan reads it as a write that fails under R8, with `<path>` the name R1 gives,
   `%LocalAppData%\sensordeck\readings.json`, and changes no requirement. The status is `approved`
+- 2026-11-30T16:37:46Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, began the work. The status is `in-progress`
 
 ## Amendments

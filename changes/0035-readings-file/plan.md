@@ -284,7 +284,7 @@ The design decisions the spec leaves to the plan:
 
 ## Commit Points
 
-- [ ] `feature-0035 Write the plan`
+- [x] `feature-0035 Write the plan`
 - [ ] `feature-0035 Give the harness of the command line its test`
 - [ ] `feature-0035 Read the key readings_file and build and write the readings document`
 - [ ] `feature-0035 Write the readings file in each round of run that reads the sensors`
