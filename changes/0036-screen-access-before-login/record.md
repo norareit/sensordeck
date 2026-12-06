@@ -1,6 +1,6 @@
 ---
 kind: feature
-status: draft
+status: approved
 timestamp: 2026-12-06T16:23:24Z
 ---
 
@@ -20,5 +20,6 @@ timestamp: 2026-12-06T16:23:24Z
   with a reboot and names no `udevadm` command, and D5 gives the reason. S2, nothing checking the boot behaviour with
   the shipped file: taken as R11 and D6, a check on the device by the human before `implemented`, with the old local
   rule removed first. The human declined item 1 of "Beyond the request". The status is `draft`
+- 2026-12-06T16:54:18Z [human] approved the spec. The status is `approved`
 
 ## Amendments
