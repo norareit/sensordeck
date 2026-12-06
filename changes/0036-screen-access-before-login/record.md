@@ -21,5 +21,9 @@ timestamp: 2026-12-06T16:23:24Z
   the shipped file: taken as R11 and D6, a check on the device by the human before `implemented`, with the old local
   rule removed first. The human declined item 1 of "Beyond the request". The status is `draft`
 - 2026-12-06T16:54:18Z [human] approved the spec. The status is `approved`
+- 2026-12-06T16:56:11Z [Claude Code, anthropic/claude-opus-5-5] as the planner, wrote the plan against the tree of
+  `feature-0036-screen-access-before-login`. The install steps go under a new heading of their own in
+  "Running as a service", "Linux", for R7 to link to, and the comments of the group rule file name the uaccess
+  rule file by its file name, since R2 bars the word `uaccess` from every line. The status is `approved`
 
 ## Amendments
