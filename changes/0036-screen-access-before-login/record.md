@@ -14,5 +14,11 @@ timestamp: 2026-12-06T16:23:24Z
   group `sensordeck` over `plugdev` and the name `71-sensordeck-group.rules` over `71-sensordeck-linger.rules`. The
   spec corrects the request on one point, D4: with lingering the new group reaches the service at the next boot and
   not at a re-login. The status is `draft`
+- 2026-12-06T16:39:17Z [Claude Code, anthropic/claude-opus-5-5] as the specifier, revised the spec after a spec
+  review of `7a2a761`, with the human deciding each finding. S1, the `udevadm trigger` alternative of R8 being broader
+  than the device, missing the reload of the rules and going against D4 of unit 0003: taken. R8 now ends the install
+  with a reboot and names no `udevadm` command, and D5 gives the reason. S2, nothing checking the boot behaviour with
+  the shipped file: taken as R11 and D6, a check on the device by the human before `implemented`, with the old local
+  rule removed first. The human declined item 1 of "Beyond the request". The status is `draft`
 
 ## Amendments

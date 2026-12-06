@@ -47,14 +47,20 @@ what was seen to work.
   logs in is replaced by:
     - that the uaccess rule alone gives the screen only after the login, and the group rule file gives it at boot
     - the install steps, in this order: create the group with `sudo groupadd --system sensordeck`, add the user with
-      `sudo usermod -aG sensordeck <user>`, copy the group rule file to `/etc/udev/rules.d/`, then replug the screen
-      or run `sudo udevadm trigger --action=change --subsystem-match=usb --subsystem-match=hidraw`
-    - that the service has the new group from the next start of the user's systemd instance, which with lingering is
-      the next boot, and not from a new login, because lingering keeps that instance running across logins
+      `sudo usermod -aG sensordeck <user>`, copy the group rule file to `/etc/udev/rules.d/`, then reboot
+    - that the reboot is needed because the service has the new group from the next start of the user's systemd
+      instance, which with lingering is the next boot, and not from a new login, because lingering keeps that instance
+      running across logins
+    - no `udevadm` command
     - the trade-off: every member of the group `sensordeck` has the screen and the Commander Core XT, and not only the
       person at the seat, and the uaccess rule stays installed for the session's user
 - R9: The README's paragraph on the files of the release archive names the group rule file
 - R10: The suite of the project passes: the five commands of `AGENTS.md`, end-to-end tests included
+- R11: Before the unit is set to `implemented`, the human has checked it on the Ubuntu machine and the outcome is in
+  `record.md`. The check removes `/etc/udev/rules.d/71-sensordeck-local.rules` first, follows the steps of R8 with the
+  group rule file of the branch, with lingering on and `70-sensordeck.rules` installed, and reboots. Before the user
+  logs in, the log of the service shows that it opened the screen, and, when the screen hung at boot, that `run`
+  restarted it with no permission error
 
 ## Decisions
 
@@ -74,8 +80,17 @@ what was seen to work.
 - D4: **The group takes effect at the next boot, not at a new login.** The request said a re-login after `usermod`.
   With lingering the user's systemd instance, and the service it runs, outlives the login, so it keeps the groups it
   had at its start. The README says so rather than promising a re-login that would not work.
-- D5: **The install steps mirror the existing ones**: copy to `/etc/udev/rules.d/`, then replug, as the uaccess rule
-  file's do. The `udevadm trigger` alternative is the one seen working, for a screen that is not easy to replug.
+- D5: **The install ends with a reboot, and the README names no `udevadm` command.** The reboot is needed anyway for
+  the service to have the group (D4), and udev applies the rule at boot, so one step does both. The command seen
+  working on the machine, `udevadm trigger --action=change --subsystem-match=usb --subsystem-match=hidraw`, replays
+  the events of every USB and hidraw device, as the two filters match either subsystem, and it needs a reload of the
+  rules before it. A trigger narrowed to the screen's nodes was rejected too: it adds commands and spares no reboot.
+  This keeps D4 of unit `0003-linux-transport-and-command-line`, under which the README tells the reader to replug
+  and not to run `udevadm trigger`.
+- D6: **The boot behaviour is checked on the device by the human (R11).** The suite's fake screen exercises neither
+  udev nor a lingering user manager, and the boot test of 2026-12-06 used `plugdev` and a local file, not the shipped
+  file and the group `sensordeck`. The old local rule is removed first, so that access through `plugdev` cannot pass
+  the check in place of the shipped file.
 
 ## Non-goals
 
@@ -86,7 +101,7 @@ what was seen to work.
 
 ## Beyond the request
 
-1. A `udevadm verify` of both rule files in the suite. It would catch a syntax error that the whole-line test cannot,
+1. Declined by the human. A `udevadm verify` of both rule files in the suite. It would catch a syntax error that the whole-line test cannot,
    at the cost of a test that needs `udevadm` on the machine that runs it and is skipped elsewhere. Without it, a
    syntax error shows on a user's machine as a rule with no effect, which the whole-line test makes unlikely since the
    lines are fixed.
