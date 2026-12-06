@@ -118,7 +118,7 @@ func TestTheGoreleaserConfigurationBuildsTheArchivesOfTheSpec(test *testing.T) {
 		test.Fatalf("%d archives", len(config.Archives))
 	}
 	archive := config.Archives[0]
-	wantFiles := []string{"README.md", "LICENSE", "THIRD_PARTY_LICENSES", "udev/70-sensordeck.rules"}
+	wantFiles := []string{"README.md", "LICENSE", "THIRD_PARTY_LICENSES", "udev/70-sensordeck.rules", "udev/71-sensordeck-group.rules"}
 	if !reflect.DeepEqual(archive.Files, wantFiles) {
 		test.Errorf("files %v", archive.Files)
 	}
