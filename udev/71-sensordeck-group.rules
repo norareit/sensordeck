@@ -1,0 +1,14 @@
+# Optional. Gives the screen and the Commander Core XT to every member of the group sensordeck, with no local session
+# needed, so that the service that starts at boot with lingering can open them before anyone logs in.
+# Install it beside 70-sensordeck.rules and not in its place. The group must exist for this file to have effect:
+# create it with groupadd and add the user to it.
+
+# Gives the group access to the SmartMonitor screen, USB ID 0483:0065, through hidraw.
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="0483", ATTRS{idProduct}=="0065", GROUP="sensordeck", MODE="0660"
+
+# Gives the group access to the Corsair iCUE Commander Core XT, USB ID 1b1c:0c2a.
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1b1c", ATTRS{idProduct}=="0c2a", GROUP="sensordeck", MODE="0660"
+
+# Gives the group access to the USB device node of the SmartMonitor screen, through which sensordeck restarts the
+# firmware of a hung screen.
+SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="0483", ATTR{idProduct}=="0065", GROUP="sensordeck", MODE="0660"
