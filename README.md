@@ -97,8 +97,10 @@ tar -xzf sensordeck_<version>_linux_amd64.tar.gz
 install -m 0755 sensordeck ~/.local/bin/
 ```
 
-The archive also holds `README.md`, `LICENSE`, `THIRD_PARTY_LICENSES` and the udev rule `udev/70-sensordeck.rules`, which
-[Linux: access to the screen](#linux-access-to-the-screen) tells how to install.
+The archive also holds `README.md`, `LICENSE`, `THIRD_PARTY_LICENSES`, the udev rule `udev/70-sensordeck.rules`, which
+[Linux: access to the screen](#linux-access-to-the-screen) tells how to install, and the optional udev rule
+`udev/71-sensordeck-group.rules`, which [Access to the screen at boot](#access-to-the-screen-at-boot) tells how to
+install.
 
 ### go install
 
@@ -233,6 +235,10 @@ tells an old rule. A replug applies the rule.
 
 hidraw is provided by the kernel's `usbhid` driver, so that driver must stay bound to the screen. A rule that unbinds
 `usbhid` for this device, as some guides for other tools add, has to be removed.
+
+An optional second rule file, `udev/71-sensordeck-group.rules`, is installed beside `70-sensordeck.rules` and gives the
+screen and the Commander Core XT to the members of a group, so that they are reached with no local session, as by the
+service at boot with lingering. [Access to the screen at boot](#access-to-the-screen-at-boot) tells how to install it.
 
 ## Showing sensor values on the screen
 
@@ -784,8 +790,40 @@ seconds later.
 A user service runs only while the user has a session. `loginctl enable-linger` makes it start at boot and keep running
 after the user logged out, and `loginctl disable-linger` undoes it. Lingering is your choice, and `install` does not
 make it. The udev rule of [Linux: access to the screen](#linux-access-to-the-screen) gives access to the screen to the
-user of the active local session, so a service that starts at boot by lingering cannot open the screen until that user
-logs in, and is restarted every 10 seconds until then.
+user of the active local session only, so a service that starts at boot by lingering cannot open the screen until that
+user logs in, and is restarted every 10 seconds until then. The group rule file below gives the screen at boot.
+
+#### Access to the screen at boot
+
+`udev/71-sensordeck-group.rules`, from the release archive or the repository, gives the screen and the Commander Core
+XT to the members of the group `sensordeck`, at boot as at any time. It is installed beside `70-sensordeck.rules`,
+which stays installed for the user of the session.
+
+1. Create the group:
+
+   ```
+   sudo groupadd --system sensordeck
+   ```
+
+2. Add the user who runs the service, in place of `<user>`:
+
+   ```
+   sudo usermod -aG sensordeck <user>
+   ```
+
+3. Copy the rule file:
+
+   ```
+   sudo cp udev/71-sensordeck-group.rules /etc/udev/rules.d/
+   ```
+
+4. Reboot.
+
+The reboot is needed because the service has the new group from the next start of the user's systemd instance, which
+with lingering is the next boot, and not from a new login, since lingering keeps that instance running across logins.
+udev applies the rule at that boot as well.
+
+Every member of the group `sensordeck` has the screen and the Commander Core XT, and not only the person at the seat.
 
 ### Windows
 
