@@ -1,6 +1,6 @@
 ---
 kind: feature
-status: approved
+status: in-progress
 timestamp: 2026-12-06T16:23:24Z
 ---
 
@@ -25,5 +25,13 @@ timestamp: 2026-12-06T16:23:24Z
   `feature-0036-screen-access-before-login`. The install steps go under a new heading of their own in
   "Running as a service", "Linux", for R7 to link to, and the comments of the group rule file name the uaccess
   rule file by its file name, since R2 bars the word `uaccess` from every line. The status is `approved`
+- 2026-12-06T17:20:00Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, began the work. The status is
+  `in-progress`
+- 2026-12-06T17:25:00Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, built the group rule file, the
+  release archive entry and the README text in three commits, the test of the group rule file written first and seen
+  failing for the missing file. On `39187b3`, `go test ./...`, `go vet ./...`, `gofmt -l .` and the windows build and
+  vet reported nothing wrong. `git diff` shows `udev/70-sensordeck.rules` unchanged. `grep udevadm README.md` finds
+  nothing. `npm run check-changes` is not yet run on the committed record. The check of R11 on the Ubuntu machine is
+  not done and is left to the human. The status is `in-progress`
 
 ## Amendments

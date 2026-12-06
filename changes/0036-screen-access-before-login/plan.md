@@ -34,50 +34,50 @@ links to `#access-to-the-screen-at-boot`, a place of its own rather than the who
 
 ### The group rule file
 
-- [ ] In `udev_test.go`, add the constant `groupRulesPath = "udev/71-sensordeck-group.rules"` and the test
+- [x] In `udev_test.go`, add the constant `groupRulesPath = "udev/71-sensordeck-group.rules"` and the test
   `TestTheGroupRuleFileHoldsExactlyTheThreeGroupRules`. It reads the file, takes as rules the lines that are neither
   empty nor start with `#`, and fails unless they are, in this order and whole, exactly the three lines of R1. It also
   fails for every line, comment lines included, that holds `uaccess`, `0666`, `power/control` or
   `power/autosuspend_delay_ms`, naming the line. A comment on the test says why: the lines are checked whole and in
   full, so that a loosened or added rule fails here and not on a user's machine. The test fails at this point, as the
   file is missing (R6, R1, R2)
-- [ ] Write `udev/71-sensordeck-group.rules` with the three rules of R1 in that order, each line exactly as R1 gives
+- [x] Write `udev/71-sensordeck-group.rules` with the three rules of R1 in that order, each line exactly as R1 gives
   it. A header comment says that the file is optional; that it is installed beside `70-sensordeck.rules` and not in
   its place; that it gives the screen and the Commander Core XT to every member of the group `sensordeck`, which is
   what lets a service that starts at boot open them before anyone logs in; and that the group must exist, created with
   `groupadd`, for the file to have effect. Each rule has a one-line comment naming its device, as in
   `70-sensordeck.rules`. No line holds the word `uaccess`. Run `go test -run 'Udev|Group' .` and see both udev tests
   pass (R1, R2, R3)
-- [ ] Check with `git diff master -- udev/70-sensordeck.rules` that the uaccess rule file is unchanged (R4)
-- [ ] Commit: `feature-0036 Add the optional group udev rule file and its test`
+- [x] Check with `git diff master -- udev/70-sensordeck.rules` that the uaccess rule file is unchanged (R4)
+- [x] Commit: `feature-0036 Add the optional group udev rule file and its test`
 
 ### The release archive
 
-- [ ] In `release_test.go`, set `wantFiles` to `README.md`, `LICENSE`, `THIRD_PARTY_LICENSES`,
+- [x] In `release_test.go`, set `wantFiles` to `README.md`, `LICENSE`, `THIRD_PARTY_LICENSES`,
   `udev/70-sensordeck.rules`, `udev/71-sensordeck-group.rules`, and see the test fail (R5)
-- [ ] In `.goreleaser.yaml`, add `udev/71-sensordeck-group.rules` to `archives[0].files` directly after
+- [x] In `.goreleaser.yaml`, add `udev/71-sensordeck-group.rules` to `archives[0].files` directly after
   `udev/70-sensordeck.rules`, which puts it at that path in the archive, beside the uaccess rule file. See the test
   pass (R5)
-- [ ] Commit: `feature-0036 Ship the group udev rule file in the release archive`
+- [x] Commit: `feature-0036 Ship the group udev rule file in the release archive`
 
 ### The README
 
-- [ ] In `### A release archive`, make the paragraph on the files of the archive name both rule files: it holds
+- [x] In `### A release archive`, make the paragraph on the files of the archive name both rule files: it holds
   `README.md`, `LICENSE`, `THIRD_PARTY_LICENSES`, the udev rule `udev/70-sensordeck.rules`, which
   [Linux: access to the screen](#linux-access-to-the-screen) tells how to install, and the optional udev rule
   `udev/71-sensordeck-group.rules`, which [Access to the screen at boot](#access-to-the-screen-at-boot) tells how to
   install (R9)
-- [ ] In `## Linux: access to the screen`, after the paragraph on `usbhid` at its end, add a paragraph that names
+- [x] In `## Linux: access to the screen`, after the paragraph on `usbhid` at its end, add a paragraph that names
   `udev/71-sensordeck-group.rules` as an optional second rule file, installed beside `70-sensordeck.rules`, that gives
   the screen and the Commander Core XT to the members of a group, so that they are reached with no local session, as
   by the service at boot with lingering, and links to [Access to the screen at boot](#access-to-the-screen-at-boot)
   for how to install it. One or two sentences (R7)
-- [ ] In `### Linux` of `## Running as a service`, remove the last sentence of the paragraph on lingering, the one
+- [x] In `### Linux` of `## Running as a service`, remove the last sentence of the paragraph on lingering, the one
   quoted under Approach, and in its place write that the udev rule of
   [Linux: access to the screen](#linux-access-to-the-screen) gives the screen to the user of the active local session
   only, so a service that starts at boot by lingering cannot open it until that user logs in and is restarted every 10
   seconds until then, and that the group rule file below gives it at boot (R8)
-- [ ] After that paragraph, still before `### Windows`, add the heading `#### Access to the screen at boot` and under
+- [x] After that paragraph, still before `### Windows`, add the heading `#### Access to the screen at boot` and under
   it (R8):
     - that `udev/71-sensordeck-group.rules`, from the release archive or the repository, gives the screen and the
       Commander Core XT to the members of the group `sensordeck`, at boot as at any time, and is installed beside
@@ -91,13 +91,13 @@ links to `#access-to-the-screen-at-boot`, a place of its own rather than the who
     - the trade-off: every member of the group `sensordeck` has the screen and the Commander Core XT, and not only the
       person at the seat
     - no `udevadm` command anywhere in the heading's text
-- [ ] Check that `grep -n udevadm README.md` shows no line added by this unit, and that each new link resolves to a
+- [x] Check that `grep -n udevadm README.md` shows no line added by this unit, and that each new link resolves to a
   heading of the README (R7, R8)
-- [ ] Commit: `feature-0036 Tell how to give the screen to a group for the service at boot`
+- [x] Commit: `feature-0036 Tell how to give the screen to a group for the service at boot`
 
 ### The suite and the check on the device
 
-- [ ] Run the five commands of `AGENTS.md`: `go test ./...`, end-to-end tests included, `go vet ./...`, `gofmt -l .`,
+- [x] Run the five commands of `AGENTS.md`: `go test ./...`, end-to-end tests included, `go vet ./...`, `gofmt -l .`,
   `GOOS=windows GOARCH=amd64 go build ./...` and `GOOS=windows GOARCH=amd64 go vet ./...`, and see each succeed with
   nothing reported. Run `npm run check-changes` on the committed tree (R10)
 - [ ] Ask the human for the check of R11 on the Ubuntu machine: remove `/etc/udev/rules.d/71-sensordeck-local.rules`,
