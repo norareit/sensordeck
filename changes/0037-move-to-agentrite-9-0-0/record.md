@@ -1,6 +1,6 @@
 ---
 kind: task
-status: in-progress
+status: implemented
 timestamp: 2026-12-07T01:03:26Z
 ---
 
@@ -123,5 +123,6 @@ timestamp: 2026-12-07T01:03:26Z
   rules for port 11434 from `192.168.16.0` to `192.168.255.255`. The request for `/v1/models` from a throwaway container
   then answered 200 on the networks of this project, of `ritenoar-site` and of the AgentRite repository. A prompt to a
   local model from a harness in the sandbox was not tried by the agent
+- 2026-12-07T16:39:30Z [human] set the unit to implemented, on the review at `a4c94ae`. The status is `implemented`
 
 ## Amendments
