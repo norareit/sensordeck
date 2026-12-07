@@ -119,5 +119,9 @@ timestamp: 2026-12-07T01:03:26Z
   The request timed out on the networks of this project and of `ritenoar-site`, `192.168.16.0/20` and `192.168.32.0/20`,
   and answered 200 on that of the AgentRite repository, `172.25.0.0/16`, and `/var/log/ufw.log` holds blocks of the port
   from the first two. So the block is in the host firewall, outside this project's files
+- 2026-12-07T16:37:48Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, noted that the human added `ufw`
+  rules for port 11434 from `192.168.16.0` to `192.168.255.255`. The request for `/v1/models` from a throwaway container
+  then answered 200 on the networks of this project, of `ritenoar-site` and of the AgentRite repository. A prompt to a
+  local model from a harness in the sandbox was not tried by the agent
 
 ## Amendments
