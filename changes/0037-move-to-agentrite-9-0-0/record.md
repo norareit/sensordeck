@@ -96,5 +96,12 @@ timestamp: 2026-12-07T01:03:26Z
   `.agentrite/instructions.md` now names five; the introduction of `AGENTS.md` still calls every role file required
   reading, which the template of 9.0.0 no longer does; a comment in `sandbox/Dockerfile` speaks of Debian bookworm,
   while the image is now built on Debian 13
+- 2026-12-07T16:08:40Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, fixed, as the human asked, the
+  three points the entry of the implementation left as they were, on `b88b2d1`: `AGENTS.md` says five roles; its
+  introduction requires `process.md` and the standards before any change and the file of a role when the role is taken
+  on, as the template of 9.0.0 does; and the comment in `sandbox/Dockerfile` names Debian 13, whose `golang-defaults` in
+  the `trixie` suite is 1.24 according to sources.debian.org, below the 1.27 of `go.mod`. On `b88b2d1`, on the host,
+  `go test ./...`, `go vet ./...`, `gofmt -l .`, the Windows build and the Windows vet succeeded with no finding, and
+  `npm run check-changes` exited 0. The image was not built
 
 ## Amendments
