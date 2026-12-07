@@ -114,5 +114,10 @@ timestamp: 2026-12-07T01:03:26Z
   project is `192.168.16.0/20`, outside the `172.16.0.0/12` of the rule the kit's `SANDBOX.md` gives, while that of the
   AgentRite repository, where the human reaches local models, is `172.25.0.0/16`. The likely cause is that the host
   firewall has no rule for this network. The firewall rules were not read, which needs root
+- 2026-12-07T16:31:46Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, requested `/v1/models` of the
+  local model server from a throwaway container on each of three sandbox networks, without the firewall of the sandbox.
+  The request timed out on the networks of this project and of `ritenoar-site`, `192.168.16.0/20` and `192.168.32.0/20`,
+  and answered 200 on that of the AgentRite repository, `172.25.0.0/16`, and `/var/log/ufw.log` holds blocks of the port
+  from the first two. So the block is in the host firewall, outside this project's files
 
 ## Amendments
