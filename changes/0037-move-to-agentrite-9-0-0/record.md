@@ -82,5 +82,19 @@ timestamp: 2026-12-07T01:03:26Z
 - 2026-12-07T16:05:15Z [human] approved the record. The status is `approved`
 - 2026-12-07T16:05:39Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, began the work. The status is
   `in-progress`
+- 2026-12-07T16:07:08Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, did the work of the record on
+  `6afc66a`. `npm install --save-dev agentrite@9.0.0`; `agentrite.json` names the five harnesses, `"modelServer": true`
+  and the review-merger; `npx agentrite init` wrote the wrappers of the new harnesses, the review-merger's for all five,
+  `.codex/config.toml`, `.junie/AGENTS.md`, `.agents/AGENTS.md` and the `pre-commit` hook; `npx agentrite refresh` then
+  rewrote `.agentrite/instructions.md` and reported the rest up to date; `AGENTS.md` lists the three new wrapper
+  directories. `npx agentrite wrap` also rewrapped one line of the end-to-end paragraph of `AGENTS.md` that was over 120
+  characters. On `6afc66a`, on the host, `go test ./...`, `go vet ./...`, `gofmt -l .`, the Windows build and the
+  Windows vet succeeded with no finding, and `npm run check-changes` exited 0. Not checked: a start of the sandbox,
+  which is the human's, with the image build on Debian 13 and the logins of OpenCode 2, Codex and Antigravity CLI;
+  whether the host firewall lets the container reach port 11434; a run of any new harness or of the review-merger.
+  Noticed and left as they are: `AGENTS.md` still says four roles, as the template of 9.0.0 does, while
+  `.agentrite/instructions.md` now names five; the introduction of `AGENTS.md` still calls every role file required
+  reading, which the template of 9.0.0 no longer does; a comment in `sandbox/Dockerfile` speaks of Debian bookworm,
+  while the image is now built on Debian 13
 
 ## Amendments
