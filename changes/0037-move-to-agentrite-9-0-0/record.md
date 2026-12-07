@@ -108,5 +108,11 @@ timestamp: 2026-12-07T01:03:26Z
   `.reviews/0037-move-to-agentrite-9-0-0/review-2026-12-07T161436Z-google-gemini-4-neon.md`. Did not verify starting the
   sandbox, building the Debian 13 image, logging into OpenCode 2, Codex and Antigravity CLI, host firewall access to
   port 11434, or running the new harnesses or the review-merger
+- 2026-12-07T16:28:44Z [Claude Code, anthropic/claude-sonnet-5-5] as the implementer, noted that the human started the
+  sandbox on this branch and logged in, and that a request from it to `host.docker.internal:11434` timed out. The
+  entrypoint logged the local model server as allowed, the server listens on `0.0.0.0:11434`, and the network of this
+  project is `192.168.16.0/20`, outside the `172.16.0.0/12` of the rule the kit's `SANDBOX.md` gives, while that of the
+  AgentRite repository, where the human reaches local models, is `172.25.0.0/16`. The likely cause is that the host
+  firewall has no rule for this network. The firewall rules were not read, which needs root
 
 ## Amendments
