@@ -100,7 +100,7 @@ links to `#access-to-the-screen-at-boot`, a place of its own rather than the who
 - [x] Run the five commands of `AGENTS.md`: `go test ./...`, end-to-end tests included, `go vet ./...`, `gofmt -l .`,
   `GOOS=windows GOARCH=amd64 go build ./...` and `GOOS=windows GOARCH=amd64 go vet ./...`, and see each succeed with
   nothing reported. Run `npm run check-changes` on the committed tree (R10)
-- [ ] Ask the human for the check of R11 on the Ubuntu machine: remove `/etc/udev/rules.d/71-sensordeck-local.rules`,
+- [x] Ask the human for the check of R11 on the Ubuntu machine: remove `/etc/udev/rules.d/71-sensordeck-local.rules`,
   follow the steps of `#### Access to the screen at boot` with the group rule file of the branch, with lingering on and
   `70-sensordeck.rules` installed, reboot, and before logging in read `journalctl --user -u sensordeck` for the
   opening of the screen and, when the screen hung at boot, its restart with no permission error. Log the outcome the

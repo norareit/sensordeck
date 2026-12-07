@@ -39,5 +39,14 @@ timestamp: 2026-12-06T16:23:24Z
   an uncached end-to-end run and the committed change check passed. The Ubuntu boot check of R11 and the historical
   test-first execution could not be independently verified. The full review is saved in
   `.reviews/0036-screen-access-before-login/review-round-1-f06e092.md`. The status remains `in-progress`
+- 2026-12-07T12:47:30Z [Claude Code, anthropic/claude-opus-5-5] logged the check of R11 that the human made on the
+  Ubuntu machine. `71-sensordeck-local.rules` was removed, the group `sensordeck` created with the user in it, the
+  group rule file of the branch installed beside `70-sensordeck.rules`, lingering on, and the machine rebooted on
+  2026-12-07. The greeter's session began at 12:33:48 local time and the user's at 12:35:14. The service started at
+  12:33:48, found the screen hung at boot at 12:33:53, restarted it at string descriptor 12 and recovered it at
+  12:33:55, and uploaded the theme at 12:34:15, all before the login, with no permission error in the log of the boot
+  and no restart of the service. The hang recovery was exercised. The screen's hidraw node, the two hidraw nodes of the
+  Commander Core XT and the screen's USB device node were `root:sensordeck` with mode `0660`, and the process of `run`
+  had the group 988, `sensordeck`. R11 holds. The status is `in-progress`
 
 ## Amendments
