@@ -103,5 +103,10 @@ timestamp: 2026-12-07T01:03:26Z
   the `trixie` suite is 1.24 according to sources.debian.org, below the 1.27 of `go.mod`. On `b88b2d1`, on the host,
   `go test ./...`, `go vet ./...`, `gofmt -l .`, the Windows build and the Windows vet succeeded with no finding, and
   `npm run check-changes` exited 0. The image was not built
+- 2026-12-07T16:15:40Z [Junie, google/gemini-4-neon] as the reviewer, reviewed the unit at `a4c94ae` in full. Returned
+  no findings. Blocking findings: none. The findings are in
+  `.reviews/0037-move-to-agentrite-9-0-0/review-2026-12-07T161436Z-google-gemini-4-neon.md`. Did not verify starting the
+  sandbox, building the Debian 13 image, logging into OpenCode 2, Codex and Antigravity CLI, host firewall access to
+  port 11434, or running the new harnesses or the review-merger
 
 ## Amendments
