@@ -1,7 +1,7 @@
 ARG AGENTRITE_IMAGE
 FROM ${AGENTRITE_IMAGE}
 
-# The Go toolchain, from the official archive: Debian bookworm packages an older Go
+# The Go toolchain, from the official archive: Debian 13 packages an older Go
 # than the module needs. The checksums are those go.dev publishes for these archives.
 ARG TARGETARCH
 ARG GO_VERSION=1.27.4
