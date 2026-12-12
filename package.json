@@ -4,7 +4,7 @@
   "private": true,
   "author": "Stef Klaassen",
   "devDependencies": {
-    "agentrite": "^9.2.0"
+    "agentrite": "^9.3.0"
   },
   "scripts": {
     "check-changes": "node node_modules/agentrite/scripts/check-changes.mjs"
