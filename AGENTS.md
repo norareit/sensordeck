@@ -77,3 +77,15 @@ screen made of a directory tree and pseudo terminals, so they need Linux with `/
 three
 environment variables `SENSORDECK_SYSFS_ROOT`, `SENSORDECK_DEV_ROOT` and `SENSORDECK_PROC_ROOT` for them. The tests
 that need `nvidia-smi` put a fake one on a `PATH` they set, so that the suite never runs a real one.
+
+## Markdown
+
+Before a commit, run `npx rumdl fmt` on the Markdown files of the commit. It wraps them at 120 characters, as
+`.rumdl.toml` configures it.
+
+`pre-commit.sh` is this repository's own `pre-commit` hook. On the host it refuses a commit while rumdl reports a staged
+Markdown file. Git copies no hooks, so each clone links it once, after `npm ci`, from the root of its main work tree:
+
+```sh
+ln -sf "$(git rev-parse --show-toplevel)/pre-commit.sh" "$(git rev-parse --git-path hooks)/pre-commit"
+```
